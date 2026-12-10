@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Dozy desktop: native save dialog and backup file writing","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-save",{"identifier":"fs:allow-write-text-file","allow":[{"path":"**"}]}]}}

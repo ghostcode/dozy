@@ -1,0 +1,44 @@
+{
+  "name": "dozy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:desktop": "vue-tsc --noEmit && vite build --mode desktop",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "worker:dev": "wrangler dev --config worker/wrangler.toml --port 8787 --local",
+    "worker:migrate": "wrangler d1 migrations apply dozy-db --local --config worker/wrangler.toml",
+    "worker:migrate:remote": "wrangler d1 migrations apply dozy-db --remote --config worker/wrangler.toml",
+    "worker:secret": "wrangler secret put JWT_SECRET --config worker/wrangler.toml",
+    "worker:secret:mail": "wrangler secret put RESEND_API_KEY --config worker/wrangler.toml",
+    "worker:secret:from": "wrangler secret put MAIL_FROM --config worker/wrangler.toml",
+    "worker:deploy": "npm run build && wrangler deploy --config worker/wrangler.toml"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2",
+    "@tauri-apps/plugin-fs": "^2",
+    "dexie": "^4.0.11",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/node": "^22.10.5",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vite-plugin-pwa": "^0.21.1",
+    "vue-tsc": "^2.2.0",
+    "wrangler": "^4.172.0"
+  }
+}

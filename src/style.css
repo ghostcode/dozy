@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-cream-50 text-ink font-sans antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-cream-300;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+@layer components {
+  .icon-btn {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-soft transition hover:bg-cream-200 hover:text-ink active:scale-95;
+  }
+  .soft-btn {
+    @apply inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-cream-200 hover:text-ink active:scale-[0.98];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+  .field {
+    @apply w-full rounded-xl border border-cream-300 bg-white/80 px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink-faint focus:border-mint-300 focus:bg-white focus:ring-2 focus:ring-mint-100;
+  }
+  .panel {
+    @apply rounded-3xl border border-cream-200 bg-white/80 shadow-soft backdrop-blur-sm;
+  }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.list-enter-active,
+.list-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.list-enter-from,
+.list-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+.list-move {
+  transition: transform 0.22s ease;
+}
+.list-leave-active {
+  position: absolute;
+}

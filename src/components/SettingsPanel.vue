@@ -1,0 +1,295 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import AppIcon from './AppIcon.vue'
+import type { CategoryColor } from '@/db/types'
+import { exportBackup, importBackup, clearAllData, type BackupData } from '@/db'
+import { saveBackupFile } from '@/utils/saveFile'
+import { useCategories } from '@/composables/useCategories'
+import { useSettings, type SortMode } from '@/composables/useSettings'
+import { useTodos } from '@/composables/useTodos'
+import { useAuth } from '@/composables/useAuth'
+import { useSync } from '@/composables/useSync'
+import { dateKey } from '@/utils/date'
+import { categoryColors, categoryTheme } from '@/utils/theme'
+
+const props = defineProps<{ visible: boolean }>()
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'open-auth'): void
+  (e: 'preview-conflicts'): void
+  (e: 'conflicts-found'): void
+  (e: 'open-recovery'): void
+  (e: 'preview-recovery'): void
+}>()
+
+const { categories, refresh: refreshCategories, update: updateCategory, remove: removeCategory } = useCategories()
+const { showCompleted, sortMode, setShowCompleted, setSortMode } = useSettings()
+const { refresh: refreshTodos } = useTodos()
+const { user, signOut } = useAuth()
+const { syncing, lastSyncedAt, migrated, conflicts, syncNow, reset: resetSync } = useSync()
+
+const notice = ref('')
+const confirmingClear = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+
+async function doSyncNow(): Promise<void> {
+  try {
+    const result = await syncNow()
+    await Promise.all([refreshTodos(), refreshCategories()])
+    if (conflicts.value.length) {
+      emit('conflicts-found')
+      flash(`发现 ${conflicts.value.length} 处冲突，请选择要保留的版本`)
+    } else {
+      flash(`同步完成：上传 ${result.pushed} 项，更新 ${result.pulled} 项`)
+    }
+  } catch (err) {
+    flash(err instanceof Error ? err.message : '同步失败，请重试')
+  }
+}
+
+async function doSignOut(): Promise<void> {
+  await signOut()
+  await resetSync()
+  await Promise.all([refreshTodos(), refreshCategories()])
+  flash('已退出登录，本地数据仍保留在此设备')
+}
+
+function flash(message: string): void {
+  notice.value = message
+  window.setTimeout(() => {
+    if (notice.value === message) notice.value = ''
+  }, 3500)
+}
+
+function nextColor(color: CategoryColor): CategoryColor {
+  const index = categoryColors.indexOf(color)
+  return categoryColors[(index + 1) % categoryColors.length]!
+}
+
+async function renameCategory(id: string, event: Event): Promise<void> {
+  const value = (event.target as HTMLInputElement).value.trim()
+  if (value) await updateCategory(id, { name: value })
+}
+
+async function exportData(): Promise<void> {
+  const data = await exportBackup()
+  const filename = `dozy-backup-${dateKey()}.json`
+  const result = await saveBackupFile(filename, JSON.stringify(data, null, 2))
+  if (result.saved) flash(`备份已保存：${result.filename}`)
+  else if (result.cancelled) flash('已取消导出')
+  else flash(`导出失败：${result.error ?? '未知错误'}`)
+}
+
+async function importData(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const data = JSON.parse(await file.text()) as BackupData
+    const result = await importBackup(data)
+    await Promise.all([refreshTodos(), refreshCategories()])
+    flash(`已合并导入 ${result.todos} 条任务、${result.categories} 个分类`)
+  } catch (error) {
+    flash(error instanceof Error ? error.message : '导入失败')
+  }
+  input.value = ''
+}
+
+async function clearData(): Promise<void> {
+  if (!confirmingClear.value) {
+    confirmingClear.value = true
+    return
+  }
+  await clearAllData()
+  await Promise.all([refreshTodos(), refreshCategories()])
+  confirmingClear.value = false
+  flash('本地数据已清空')
+}
+</script>
+
+<template>
+  <Transition name="fade">
+    <div
+      v-if="props.visible"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-ink/25 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      @click.self="emit('close')"
+    >
+      <div class="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-cream-200 bg-cream-50 shadow-lift sm:rounded-3xl">
+        <!-- 固定头部：标题与关闭按钮不随内容滚动 -->
+        <div class="flex shrink-0 items-center justify-between gap-3 border-b border-cream-200/80 bg-cream-50 px-6 pb-4 pt-6">
+          <div class="min-w-0">
+            <h2 class="text-lg font-semibold text-ink">设置与数据</h2>
+            <p class="mt-1 text-xs text-ink-faint">一切都可以慢慢来，数据由你掌控。</p>
+          </div>
+          <button class="icon-btn -mr-1.5" aria-label="关闭" @click="emit('close')">
+            <AppIcon name="close" :size="18" />
+          </button>
+        </div>
+
+        <!-- 只有内容区滚动：底部留白、预留滚动条槽位，避免贴边与圆角处溢出 -->
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8 pt-5 [scrollbar-gutter:stable]">
+          <!-- 云端同步置顶：桌面端 WebView 的滚动条不明显，放在底部会被误认为「没有入口」 -->
+          <section class="mb-6 rounded-2xl bg-mint-50 p-4">
+            <template v-if="user">
+              <div class="flex items-start gap-3">
+                <AppIcon name="cloud" :size="18" class="mt-0.5 text-mint-600" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-ink">云端同步已开启</p>
+                  <p class="mt-1 truncate text-xs text-ink-soft">{{ user.email }}</p>
+                  <p class="mt-1 text-[11px] text-ink-faint">
+                    {{ lastSyncedAt ? `上次同步 ${new Date(lastSyncedAt).toLocaleString('zh-CN')}` : migrated ? '数据已迁移到云端' : '尚未同步' }}
+                  </p>
+                </div>
+              </div>
+              <div class="mt-4 flex gap-2">
+                <button
+                  class="soft-btn flex-1 justify-center border border-mint-100 bg-white disabled:opacity-50"
+                  :disabled="syncing"
+                  @click="doSyncNow"
+                >
+                  <AppIcon name="refresh" :size="15" />
+                  {{ syncing ? '同步中…' : '立即同步' }}
+                </button>
+                <button class="soft-btn justify-center border border-cream-200 bg-white/70" @click="doSignOut">
+                  退出登录
+                </button>
+              </div>
+              <button
+                class="mt-3 flex w-full items-center justify-center gap-1.5 text-[11px] font-medium text-mint-600 transition hover:text-mint-500"
+                @click="emit('open-recovery')"
+              >
+                <AppIcon name="download" :size="13" />
+                从云端恢复数据
+              </button>
+            </template>
+            <template v-else>
+              <div class="flex items-start gap-3">
+                <AppIcon name="cloud" :size="18" class="mt-0.5 text-mint-600" />
+                <div>
+                  <p class="text-sm font-medium text-ink">游客模式</p>
+                  <p class="mt-1 text-xs leading-5 text-ink-soft">
+                    数据保存在此设备。开启云端同步后，现有任务会完整迁移，并可在多设备间同步。
+                  </p>
+                </div>
+              </div>
+              <button
+                class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-mint-500 py-2.5 text-sm font-medium text-white transition hover:bg-mint-600"
+                @click="emit('open-auth')"
+              >
+                <AppIcon name="cloud" :size="16" />
+                开启云端同步
+              </button>
+            </template>
+            <div class="mt-3 flex items-center justify-center gap-3 text-[11px] text-ink-faint">
+              <button class="flex items-center gap-1.5 transition hover:text-lilac-600" @click="emit('preview-conflicts')">
+                <AppIcon name="layers" :size="13" />
+                冲突处理样式
+              </button>
+              <span class="text-cream-300">·</span>
+              <button class="flex items-center gap-1.5 transition hover:text-sky-600" @click="emit('preview-recovery')">
+                <AppIcon name="download" :size="13" />
+                数据恢复样式
+              </button>
+            </div>
+          </section>
+
+          <section class="mb-6">
+            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">偏好</h3>
+            <div class="space-y-2 rounded-2xl border border-cream-200 bg-white/70 p-3">
+              <div class="flex items-center justify-between gap-3 px-1 py-1.5">
+                <div>
+                  <p class="text-sm text-ink">显示已完成任务</p>
+                  <p class="text-xs text-ink-faint">关闭后只在「已完成」视图中显示</p>
+                </div>
+                <button
+                  class="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+                  :class="showCompleted ? 'bg-mint-500' : 'bg-cream-300'"
+                  role="switch"
+                  :aria-checked="showCompleted"
+                  @click="setShowCompleted(!showCompleted)"
+                >
+                  <span
+                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform"
+                    :class="showCompleted ? 'translate-x-[22px]' : 'translate-x-0'"
+                  />
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cream-200 px-1 pt-3">
+                <p class="text-sm text-ink">排序方式</p>
+                <div class="flex gap-1 rounded-xl bg-cream-100 p-1">
+                  <button
+                    v-for="option in ([['manual', '手动'], ['due', '截止'], ['priority', '优先']] as const)"
+                    :key="option[0]"
+                    class="rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
+                    :class="sortMode === option[0] ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'"
+                    @click="setSortMode(option[0] as SortMode)"
+                  >
+                    {{ option[1] }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="mb-6">
+            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">分类</h3>
+            <div class="space-y-2">
+              <div
+                v-for="category in categories"
+                :key="category.id"
+                class="flex items-center gap-2 rounded-xl border border-cream-200 bg-white/70 px-2 py-1.5"
+              >
+                <button
+                  class="h-3 w-3 shrink-0 rounded-full transition-transform hover:scale-125"
+                  :class="categoryTheme[category.color].dot"
+                  :aria-label="`切换 ${category.name} 的颜色`"
+                  @click="updateCategory(category.id, { color: nextColor(category.color) })"
+                />
+                <input
+                  class="min-w-0 flex-1 bg-transparent py-1 text-sm text-ink outline-none"
+                  :value="category.name"
+                  maxlength="24"
+                  @blur="renameCategory(category.id, $event)"
+                  @keydown.enter="($event.target as HTMLInputElement).blur()"
+                />
+                <button class="icon-btn h-7 w-7 hover:bg-peach-50 hover:text-peach-600" aria-label="删除分类" @click="removeCategory(category.id)">
+                  <AppIcon name="trash" :size="15" />
+                </button>
+              </div>
+              <p v-if="!categories.length" class="px-1 text-xs text-ink-faint">还没有分类，可在左侧栏添加。</p>
+            </div>
+          </section>
+
+          <section>
+            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">数据</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button class="soft-btn justify-center border border-cream-200 bg-white/70" @click="exportData">
+                <AppIcon name="download" :size="16" />
+                导出备份
+              </button>
+              <button class="soft-btn justify-center border border-cream-200 bg-white/70" @click="fileInput?.click()">
+                <AppIcon name="upload" :size="16" />
+                导入备份
+              </button>
+              <input ref="fileInput" type="file" accept="application/json,.json" class="hidden" @change="importData" />
+            </div>
+            <p class="mt-2.5 px-1 text-xs leading-5 text-ink-faint">
+              导入按任务 UUID 合并，不会覆盖更新的本地任务。建议定期导出，清理本地数据前务必备份。
+            </p>
+            <button
+              class="mt-3 text-xs transition"
+              :class="confirmingClear ? 'font-medium text-peach-600' : 'text-ink-faint hover:text-peach-600'"
+              @click="clearData"
+            >
+              {{ confirmingClear ? '再点一次确认清空全部本地数据' : '清空全部本地数据' }}
+            </button>
+          </section>
+
+          <p v-if="notice" class="mt-4 rounded-xl bg-cream-200 px-3 py-2 text-center text-xs text-ink-soft">
+            {{ notice }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </Transition>
+</template>

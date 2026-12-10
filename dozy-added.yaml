@@ -1,0 +1,50 @@
+- generic [ref=e4]:
+  - complementary [ref=e5]:
+    - generic [ref=e7]:
+      - generic [ref=e13]:
+        - paragraph [ref=e14]: Dozy.
+        - paragraph [ref=e15]: Do less. Do easy.
+      - navigation [ref=e16]:
+        - button "今天 1" [ref=e79] [cursor=pointer]:
+          - generic [ref=e24]: 今天
+          - generic [ref=e80]: "1"
+        - button "即将到来" [ref=e25] [cursor=pointer]
+        - button "全部任务 1" [ref=e81] [cursor=pointer]:
+          - generic [ref=e35]: 全部任务
+          - generic [ref=e82]: "1"
+        - button "已完成" [ref=e36] [cursor=pointer]
+      - generic [ref=e41]:
+        - generic [ref=e42]: 分类
+        - button "新增分类" [ref=e43] [cursor=pointer]
+      - paragraph [ref=e46]: 还没有分类
+      - generic [ref=e47]:
+        - button "设置与数据" [ref=e48] [cursor=pointer]
+        - paragraph [ref=e55]: 游客模式 · 数据仅保存在此浏览器
+  - main [ref=e56]:
+    - generic [ref=e57]:
+      - paragraph [ref=e58]: 12月9日 · 周三 · 早上好
+      - generic [ref=e59]:
+        - generic [ref=e60]:
+          - heading "今天" [level=1] [ref=e61]
+          - paragraph [ref=e62]: 先做眼前这一件，其他的慢慢来。
+        - button "搜索" [ref=e64] [cursor=pointer]
+    - generic [ref=e68]:
+      - textbox "添加一件小事…" [active] [ref=e72]
+      - generic [ref=e83]:
+        - textbox "备注（可选）" [ref=e84]
+        - generic [ref=e85]:
+          - combobox "分类" [ref=e86]:
+            - option "无分类" [selected]
+          - combobox "优先级" [ref=e87]:
+            - option "普通" [selected]
+            - option "低优先"
+            - option "中优先"
+            - option "高优先"
+          - textbox "截止日期" [ref=e88]
+          - button "收起" [ref=e89] [cursor=pointer]
+    - generic [ref=e93]:
+      - button "标记为完成" [ref=e94] [cursor=pointer]
+      - paragraph [ref=e98]: 整理本周计划
+      - generic [ref=e99]:
+        - button "编辑" [ref=e100] [cursor=pointer]
+        - button "删除" [ref=e104] [cursor=pointer]

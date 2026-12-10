@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+*.local
+.env
+.env.*
+.vite
+.playwright-cli
+src-tauri/target
+.dev.vars
+.wrangler
+*.png.bak
+/.workbuddy

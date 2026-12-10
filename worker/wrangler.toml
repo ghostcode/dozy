@@ -1,0 +1,32 @@
+name = "dozy"
+main = "src/index.ts"
+compatibility_date = "2026-12-09"
+compatibility_flags = ["nodejs_compat"]
+
+# 同域部署：单个 Worker 同时托管前端静态资源（dist）与 /api/* 接口。
+# directory 相对于本配置文件，../dist 即项目根 `npm run build` 的产物。
+# run_worker_first 让只有 /api/* 进入 Worker 脚本，其余请求由静态资源直接响应，
+# 未匹配的路径按 SPA 回退到 index.html。
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dozy-db"
+# 生产 D1 数据库（wrangler d1 create dozy-db，region WNAM）
+database_id = "772fb4a0-329c-4296-8a8c-333e8abe96df"
+migrations_dir = "migrations"
+
+# 可选：额外的跨站客户端 Origin（逗号分隔多个）。
+# Tauri 桌面端的 http://tauri.localhost / tauri://localhost 已内置放行，无需填写。
+# Web 同域部署无需配置 —— Worker 自动放行同源请求。
+# [vars]
+# APP_URL = "https://app.example.com,https://another.example.com"
+
+# 生产密钥通过 `wrangler secret put` 写入，不要写进本文件：
+#   JWT_SECRET      会话签名（必填，否则回落到开发用弱密钥）
+#   RESEND_API_KEY  Resend API Key（开放邮箱登录必填）
+#   MAIL_FROM       发件人（正式上线必填，需用已在 Resend 验证过的自有域名）
