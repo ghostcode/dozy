@@ -159,13 +159,16 @@ export async function deleteTodo(id: string): Promise<void> {
   const current = await db.todos.get(id)
   if (!current || current.deletedAt !== null) return
   const now = Date.now()
-  await db.todos.put({
+  const tombstone: Todo = {
     ...current,
     deletedAt: now,
     updatedAt: now,
     version: current.version + 1,
-  })
-  enqueue('todo', id, 'delete', { id, deletedAt: now })
+  }
+  await db.todos.put(tombstone)
+  // 必须入队完整墓碑：服务端按 payload.version 做乐观锁，且 pull 的 isTodo
+  // 类型守卫要求 title/dueDate 字段，残缺 payload 会导致删除被判冲突且无法同步到其他设备。
+  enqueue('todo', id, 'delete', tombstone)
 }
 
 /** 撤销删除：把墓碑记录恢复为正常任务 */
@@ -228,13 +231,15 @@ export async function deleteCategory(id: string): Promise<void> {
   const current = await db.categories.get(id)
   if (!current || current.deletedAt !== null) return
   const now = Date.now()
-  await db.categories.put({
+  const tombstone: Category = {
     ...current,
     deletedAt: now,
     updatedAt: now,
     version: current.version + 1,
-  })
-  enqueue('category', id, 'delete', { id, deletedAt: now })
+  }
+  await db.categories.put(tombstone)
+  // 同 deleteTodo：完整墓碑保证 version 乐观锁与 pull 类型守卫都能正常工作
+  enqueue('category', id, 'delete', tombstone)
 
   const todos = await listTodos()
   await Promise.all(

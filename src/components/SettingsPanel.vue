@@ -137,7 +137,7 @@ async function clearData(): Promise<void> {
                   <p class="text-sm font-medium text-ink">云端同步已开启</p>
                   <p class="mt-1 truncate text-xs text-ink-soft">{{ user.email }}</p>
                   <p class="mt-1 text-[11px] text-ink-faint">
-                    {{ lastSyncedAt ? `上次同步 ${new Date(lastSyncedAt).toLocaleString('zh-CN')}` : migrated ? '数据已迁移到云端' : '尚未同步' }}
+                    {{ lastSyncedAt ? `上次同步 ${new Date(lastSyncedAt).toLocaleString('zh-CN')}` : migrated ? '数据已迁移到云端' : '尚未同步' }} · 改动会自动同步
                   </p>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import AppIcon from './components/AppIcon.vue'
 import Sidebar from './components/Sidebar.vue'
 import TodoComposer from './components/TodoComposer.vue'
@@ -14,6 +14,7 @@ import { useSettings } from './composables/useSettings'
 import { useTodos } from './composables/useTodos'
 import { useAuth } from './composables/useAuth'
 import { useSync } from './composables/useSync'
+import { startAutoSync } from './composables/useAutoSync'
 import { dateKey, greeting, todayText } from './utils/date'
 import { categoryTheme, priorityOrder } from './utils/theme'
 
@@ -36,10 +37,21 @@ const categorySheetOpen = ref(false)
 const deleted = ref<{ id: string; title: string } | null>(null)
 let deleteTimer: number | undefined
 
+let stopAutoSync: (() => void) | undefined
+
 onMounted(async () => {
   await Promise.all([init(), loadSettings(), initAuth()])
   await refreshCategories()
+  // 会话恢复完成后再启动自动同步；游客态不发请求，登录态变化由内部响应式判断
+  stopAutoSync = startAutoSync({
+    onSynced: async () => {
+      await Promise.all([refreshTodos(), refreshCategories()])
+    },
+    onConflicts: () => showConflicts(),
+  })
 })
+
+onUnmounted(() => stopAutoSync?.())
 
 function openConflictPreview(): void {
   settingsOpen.value = false
