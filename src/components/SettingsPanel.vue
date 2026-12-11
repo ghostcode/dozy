@@ -5,7 +5,7 @@ import type { CategoryColor } from '@/db/types'
 import { exportBackup, importBackup, clearAllData, type BackupData } from '@/db'
 import { saveBackupFile } from '@/utils/saveFile'
 import { useCategories } from '@/composables/useCategories'
-import { useSettings, type SortMode } from '@/composables/useSettings'
+import { useSettings, IS_TAURI, type SortMode } from '@/composables/useSettings'
 import { useTodos } from '@/composables/useTodos'
 import { useAuth } from '@/composables/useAuth'
 import { useSync } from '@/composables/useSync'
@@ -23,7 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const { categories, refresh: refreshCategories, update: updateCategory, remove: removeCategory } = useCategories()
-const { showCompleted, sortMode, setShowCompleted, setSortMode } = useSettings()
+const { showCompleted, sortMode, alwaysOnTop, setShowCompleted, setSortMode, setAlwaysOnTop } = useSettings()
 const { refresh: refreshTodos } = useTodos()
 const { user, signOut } = useAuth()
 const { syncing, lastSyncedAt, migrated, conflicts, syncNow, reset: resetSync } = useSync()
@@ -211,6 +211,24 @@ async function clearData(): Promise<void> {
                   <span
                     class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform"
                     :class="showCompleted ? 'translate-x-[22px]' : 'translate-x-0'"
+                  />
+                </button>
+              </div>
+              <div v-if="IS_TAURI" class="flex items-center justify-between gap-3 border-t border-cream-200 px-1 pt-3">
+                <div>
+                  <p class="text-sm text-ink">窗口置顶</p>
+                  <p class="text-xs text-ink-faint">开启后窗口始终浮在其他窗口之上</p>
+                </div>
+                <button
+                  class="relative h-6 w-11 shrink-0 rounded-full transition-colors"
+                  :class="alwaysOnTop ? 'bg-mint-500' : 'bg-cream-300'"
+                  role="switch"
+                  :aria-checked="alwaysOnTop"
+                  @click="setAlwaysOnTop(!alwaysOnTop)"
+                >
+                  <span
+                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform"
+                    :class="alwaysOnTop ? 'translate-x-[22px]' : 'translate-x-0'"
                   />
                 </button>
               </div>

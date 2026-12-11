@@ -58,12 +58,29 @@ function cancel(): void {
   dueDate.value = ''
   expanded.value = false
 }
+
+/**
+ * 焦点移出整个添加面板时自动收起（只收起、不清空已填内容）。
+ * 用 relatedTarget / activeElement 判断焦点是否仍在面板内部——
+ * 否则从标题框点到备注、下拉框、日期框时会误收起。
+ * setTimeout 兜底：原生日期选择器等场景 relatedTarget 可能为 null。
+ */
+function onFocusOut(event: FocusEvent): void {
+  const root = event.currentTarget as HTMLElement
+  const next = event.relatedTarget as Node | null
+  if (next && root.contains(next)) return
+  window.setTimeout(() => {
+    if (root.contains(document.activeElement)) return
+    expanded.value = false
+  }, 0)
+}
 </script>
 
 <template>
   <div
     class="panel overflow-hidden transition-shadow duration-300"
     :class="expanded ? 'shadow-lift ring-2 ring-mint-100' : ''"
+    @focusout="onFocusOut"
   >
     <div class="flex items-center gap-3 px-4 py-3 sm:px-5">
       <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint-100 text-mint-600">

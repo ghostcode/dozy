@@ -16,7 +16,7 @@
         "title": "Dozy — Do less. Do easy.",
         "width": 1120,
         "height": 780,
-        "minWidth": 860,
+        "minWidth": 400,
         "minHeight": 560,
         "center": true,
         "resizable": true,
@@ -46,7 +46,11 @@
         "uninstallerIcon": "icons/icon.ico",
         "headerImage": "icons/nsis-header.bmp",
         "sidebarImage": "icons/nsis-sidebar.bmp",
-        "uninstallerHeaderImage": "icons/nsis-header.bmp"
+        "uninstallerHeaderImage": "icons/nsis-header.bmp",
+        "languages": ["SimpChinese"],
+        "customLanguageFiles": {
+          "SimpChinese": "nsis-zh.nsh"
+        }
       }
     }
   }
