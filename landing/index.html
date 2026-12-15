@@ -575,7 +575,8 @@
 
   var saved = null;
   try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
-  var initial = saved || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+  // 默认中文：只有用户主动切换过语言才沿用记录，不再按浏览器语言自动判断
+  var initial = (saved === 'zh' || saved === 'en') ? saved : 'zh';
   setLang(initial);
 
   var io = new IntersectionObserver(function (entries) {

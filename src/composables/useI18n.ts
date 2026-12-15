@@ -8,17 +8,17 @@ const LANG_KEY = 'dozy-lang'
 
 /**
  * 语言是设备本地偏好，不参与云同步。
- * localStorage 只用于首屏无闪烁（IndexedDB 的 settings 库是权威来源，load 时会再对齐），
- * 首次访问按浏览器语言判断。
+ * localStorage 只用于首屏无闪烁（IndexedDB 的 settings 库是权威来源，load 时会再对齐）。
+ * 默认中文：只有用户主动切换过语言才沿用记录，不再按浏览器语言自动判断。
  */
 function initialLocale(): Locale {
   try {
     const saved = localStorage.getItem(LANG_KEY)
     if (saved === 'zh' || saved === 'en') return saved
   } catch {
-    /* 存储不可用时走浏览器语言 */
+    /* 存储不可用时本次会话仍可用默认中文 */
   }
-  return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'
+  return 'zh'
 }
 
 export const locale = ref<Locale>(initialLocale())
