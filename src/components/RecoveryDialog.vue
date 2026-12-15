@@ -5,7 +5,8 @@ import * as syncApi from '@/api/sync'
 import * as store from '@/db'
 import { useAuth } from '@/composables/useAuth'
 import { useSync } from '@/composables/useSync'
-import { dateKey } from '@/utils/date'
+import { useI18n } from '@/composables/useI18n'
+import { dateKey, relativeTime } from '@/utils/date'
 import { saveBackupFile } from '@/utils/saveFile'
 
 const props = withDefaults(defineProps<{ visible: boolean; demo?: boolean }>(), { demo: false })
@@ -13,6 +14,7 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'recovered'): void }>()
 
 const { user } = useAuth()
 const { recoverFromCloud } = useSync()
+const { t, locale, localizeError } = useI18n()
 
 type Step = 'confirm' | 'running' | 'done'
 interface Snapshot {
@@ -37,7 +39,7 @@ const cloud = ref<Snapshot | null>(null)
 const local = ref<Snapshot | null>(null)
 const outcome = ref<Outcome | null>(null)
 
-const email = computed(() => (props.demo ? 'you@dozy.app' : user.value?.email ?? '当前账号'))
+const email = computed(() => (props.demo ? 'you@dozy.app' : user.value?.email ?? t('recovery.currentAccount')))
 
 watch(() => props.visible, (open) => {
   if (!open) return
@@ -60,28 +62,23 @@ async function loadSnapshot(): Promise<void> {
   try {
     const [remote, counts] = await Promise.all([syncApi.pullAll(), store.localCounts()])
     cloud.value = {
-      todos: remote.todos.filter((t) => t.deletedAt === null).length,
-      categories: remote.categories.filter((c) => c.deletedAt === null).length,
+      todos: remote.todos.filter((item) => item.deletedAt === null).length,
+      categories: remote.categories.filter((item) => item.deletedAt === null).length,
       pending: 0,
       updatedAt: Math.max(
         0,
-        ...remote.todos.map((t) => t.updatedAt ?? 0),
-        ...remote.categories.map((c) => c.updatedAt ?? 0),
+        ...remote.todos.map((item) => item.updatedAt ?? 0),
+        ...remote.categories.map((item) => item.updatedAt ?? 0),
       ),
     }
     local.value = counts
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '无法读取云端数据，请确认已登录后重试'
+    errorMsg.value = localizeError(err) || t('recovery.loadFail')
   }
 }
 
 function timeOf(ts: number): string {
-  if (!ts) return '—'
-  const diff = Date.now() - ts
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} 小时前`
-  return `${Math.floor(diff / 86400000)} 天前`
+  return relativeTime(ts, locale.value)
 }
 
 function close(): void {
@@ -125,8 +122,8 @@ async function execute(): Promise<void> {
         // 关键：备份未确认成功绝不允许覆盖本地数据，否则用户无法回滚
         if (!saved.saved) {
           errorMsg.value = saved.cancelled
-            ? '已取消保存备份，恢复已中止（本地数据未改动）'
-            : `备份保存失败，恢复已中止：${saved.error ?? '未知错误'}`
+            ? t('recovery.cancelled')
+            : t('recovery.backupFail', { error: saved.error ?? t('settings.unknownError') })
           step.value = 'confirm'
           confirming.value = false
           return
@@ -145,7 +142,7 @@ async function execute(): Promise<void> {
     }
     step.value = 'done'
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '恢复失败，请重试'
+    errorMsg.value = localizeError(err) || t('recovery.fail')
     step.value = 'confirm'
     confirming.value = false
   } finally {
@@ -172,22 +169,22 @@ async function execute(): Promise<void> {
             </span>
             <div>
               <h2 class="text-base font-semibold text-ink sm:text-lg">
-                {{ step === 'done' ? '恢复完成' : '从云端恢复数据' }}
+                {{ step === 'done' ? t('recovery.done') : t('recovery.title') }}
               </h2>
               <p class="mt-1 text-xs leading-5 text-ink-soft">
                 {{ step === 'done'
-                  ? props.demo ? '样式预览已完成，未改动任何真实数据。' : '此设备的数据已与云端账号保持一致。'
-                  : '用云端账号的完整快照替换此设备上的数据。适合换设备、清理本地数据后找回任务。' }}
+                  ? props.demo ? t('recovery.doneDescDemo') : t('recovery.doneDesc')
+                  : t('recovery.confirmDesc') }}
               </p>
             </div>
           </div>
-          <button v-if="step !== 'running'" class="icon-btn" aria-label="关闭" @click="close">
+          <button v-if="step !== 'running'" class="icon-btn" :aria-label="t('common.close')" @click="close">
             <AppIcon name="close" :size="18" />
           </button>
         </div>
 
         <div v-if="props.demo" class="mb-4 rounded-xl bg-butter-50 px-3 py-2 text-[11px] text-ink-soft">
-          样式预览 · 下面是示例数据，不会读写或修改任何真实内容。
+          {{ t('recovery.demoNote') }}
         </div>
         <p v-if="errorMsg" class="mb-4 rounded-xl bg-peach-50 px-3 py-2 text-center text-xs text-peach-600">
           {{ errorMsg }}
@@ -198,40 +195,40 @@ async function execute(): Promise<void> {
             <div class="rounded-2xl border border-mint-100 bg-mint-50 p-3.5">
               <div class="mb-1 flex items-center gap-1.5 text-xs font-semibold text-mint-600">
                 <AppIcon name="cloud" :size="14" />
-                云端备份
+                {{ t('recovery.cloudBackup') }}
               </div>
               <p class="truncate text-[11px] text-ink-soft">{{ email }}</p>
               <div class="mt-3 flex items-baseline gap-1">
                 <span class="text-2xl font-semibold text-ink">{{ cloud?.todos ?? '—' }}</span>
-                <span class="text-xs text-ink-soft">条任务</span>
-                <span class="ml-1.5 text-xs text-ink-faint">· {{ cloud?.categories ?? '—' }} 个分类</span>
+                <span class="text-xs text-ink-soft">{{ t('recovery.tasks') }}</span>
+                <span class="ml-1.5 text-xs text-ink-faint">{{ t('recovery.categoriesSuffix', { n: cloud?.categories ?? '—' }) }}</span>
               </div>
-              <p class="mt-2 text-[11px] text-ink-faint">最近更新 {{ timeOf(cloud?.updatedAt ?? 0) }}</p>
+              <p class="mt-2 text-[11px] text-ink-faint">{{ t('recovery.lastUpdated', { time: timeOf(cloud?.updatedAt ?? 0) }) }}</p>
             </div>
 
             <div class="rounded-2xl border border-cream-200 bg-white/70 p-3.5">
               <div class="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
                 <AppIcon name="layers" :size="14" />
-                此设备
+                {{ t('recovery.thisDevice') }}
               </div>
-              <p class="truncate text-[11px] text-ink-faint">此设备</p>
+              <p class="truncate text-[11px] text-ink-faint">{{ t('recovery.thisDevice') }}</p>
               <div class="mt-3 flex items-baseline gap-1">
                 <span class="text-2xl font-semibold text-ink">{{ local?.todos ?? '—' }}</span>
-                <span class="text-xs text-ink-soft">条任务</span>
-                <span class="ml-1.5 text-xs text-ink-faint">· {{ local?.categories ?? '—' }} 个分类</span>
+                <span class="text-xs text-ink-soft">{{ t('recovery.tasks') }}</span>
+                <span class="ml-1.5 text-xs text-ink-faint">{{ t('recovery.categoriesSuffix', { n: local?.categories ?? '—' }) }}</span>
               </div>
               <p v-if="local?.pending" class="mt-2 text-[11px] font-medium text-peach-600">
-                {{ local.pending }} 项改动尚未同步
+                {{ t('recovery.pending', { n: local.pending }) }}
               </p>
-              <p v-else class="mt-2 text-[11px] text-ink-faint">最近更新 {{ timeOf(local?.updatedAt ?? 0) }}</p>
+              <p v-else class="mt-2 text-[11px] text-ink-faint">{{ t('recovery.lastUpdated', { time: timeOf(local?.updatedAt ?? 0) }) }}</p>
             </div>
           </div>
 
           <div class="mt-3 rounded-xl bg-peach-50 px-3.5 py-3 text-[11px] leading-5 text-ink-soft">
-            此设备上的 {{ local?.todos ?? 0 }} 条任务、{{ local?.categories ?? 0 }} 个分类会被
-            <span class="font-semibold text-peach-600">完全替换</span>，不会与云端合并。
+            {{ t('recovery.replaceWarn', { todos: local?.todos ?? 0, categories: local?.categories ?? 0 }) }}
+            <span class="font-semibold text-peach-600">{{ t('recovery.completelyReplaced') }}</span>{{ t('recovery.notMerged') }}
             <template v-if="local?.pending">
-              还有 {{ local.pending }} 项未同步的改动，恢复后将被丢弃。
+              {{ t('recovery.pendingWarn', { n: local.pending }) }}
             </template>
           </div>
 
@@ -242,13 +239,13 @@ async function execute(): Promise<void> {
               class="mt-0.5 h-4 w-4 shrink-0 rounded border-cream-300 accent-mint-500"
             />
             <span class="text-xs leading-5 text-ink-soft">
-              恢复前自动下载一份本地备份
-              <span class="text-ink-faint">（推荐，可随时用「导入备份」还原）</span>
+              {{ t('recovery.backupLabel') }}
+              <span class="text-ink-faint">{{ t('recovery.backupHint') }}</span>
             </span>
           </label>
 
           <div class="mt-5 flex flex-col gap-2 border-t border-cream-200 pt-4 sm:flex-row sm:justify-end">
-            <button class="soft-btn justify-center" @click="close">取消</button>
+            <button class="soft-btn justify-center" @click="close">{{ t('recovery.cancel') }}</button>
             <button
               class="rounded-xl px-4 py-2 text-sm font-medium text-white transition disabled:opacity-50"
               :class="confirming && !props.demo ? 'bg-peach-500 hover:bg-peach-600' : 'bg-mint-500 hover:bg-mint-600'"
@@ -256,10 +253,10 @@ async function execute(): Promise<void> {
               @click="execute"
             >
               {{ props.demo
-                ? '开始恢复（示例）'
+                ? t('recovery.startDemo')
                 : confirming
-                  ? '再点一次确认恢复'
-                  : '从云端恢复' }}
+                  ? t('recovery.confirmAgain')
+                  : t('recovery.start') }}
             </button>
           </div>
         </template>
@@ -269,8 +266,8 @@ async function execute(): Promise<void> {
             <span class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-50 text-mint-600">
               <AppIcon name="refresh" :size="24" class="animate-spin" />
             </span>
-            <p class="text-sm font-medium text-ink">正在从云端恢复…</p>
-            <p class="mt-1 text-xs text-ink-faint">请不要关闭窗口</p>
+            <p class="text-sm font-medium text-ink">{{ t('recovery.running') }}</p>
+            <p class="mt-1 text-xs text-ink-faint">{{ t('recovery.keepOpen') }}</p>
           </div>
         </template>
 
@@ -280,24 +277,24 @@ async function execute(): Promise<void> {
               <AppIcon name="check" :size="26" :stroke-width="2.5" />
             </span>
             <p class="text-sm font-medium text-ink">
-              已恢复 {{ outcome?.todos ?? 0 }} 条任务、{{ outcome?.categories ?? 0 }} 个分类
+              {{ t('recovery.result', { todos: outcome?.todos ?? 0, categories: outcome?.categories ?? 0 }) }}
             </p>
             <p class="mt-1.5 text-xs leading-5 text-ink-soft">
-              {{ props.demo ? '这是示例流程的结束状态。' : '此设备的数据现在与云端账号一致。' }}
+              {{ props.demo ? t('recovery.demoEnd') : t('recovery.deviceInSync') }}
             </p>
             <p
               v-if="outcome?.backupDownloaded"
               class="mt-4 w-full rounded-xl bg-butter-50 px-3 py-2 text-[11px] leading-4 text-ink-soft"
             >
-              恢复前的本地备份已下载<br />
+              {{ t('recovery.backupDownloaded') }}<br />
               <span class="font-medium text-ink">{{ outcome.filename }}</span>
             </p>
-            <p v-else class="mt-4 text-[11px] text-ink-faint">恢复前未下载本地备份。</p>
+            <p v-else class="mt-4 text-[11px] text-ink-faint">{{ t('recovery.noBackup') }}</p>
             <button
               class="mt-5 w-full rounded-xl bg-mint-500 py-2.5 text-sm font-medium text-white transition hover:bg-mint-600 sm:w-auto sm:px-8"
               @click="close"
             >
-              完成
+              {{ t('recovery.finish') }}
             </button>
           </div>
         </template>

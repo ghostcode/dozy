@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import type { Category } from '@/db/types'
 import { categoryTheme } from '@/utils/theme'
+import { useI18n } from '@/composables/useI18n'
 
 const props = defineProps<{
   view: string
@@ -17,11 +18,13 @@ const emit = defineEmits<{
   (e: 'open-settings'): void
 }>()
 
+const { t } = useI18n()
+
 const views = [
-  { key: 'today', label: '今天', icon: 'sun' },
-  { key: 'upcoming', label: '即将到来', icon: 'clock' },
-  { key: 'all', label: '全部任务', icon: 'layers' },
-  { key: 'done', label: '已完成', icon: 'done' },
+  { key: 'today', label: 'view.today', icon: 'sun' },
+  { key: 'upcoming', label: 'view.upcoming', icon: 'clock' },
+  { key: 'all', label: 'view.all', icon: 'layers' },
+  { key: 'done', label: 'view.done', icon: 'done' },
 ] as const
 
 const adding = ref(false)
@@ -71,7 +74,7 @@ function submitAdd(): void {
           @click="emit('select', item.key)"
         >
           <AppIcon :name="item.icon" :size="17" :class="props.view === item.key ? 'text-mint-600' : ''" />
-          <span class="flex-1">{{ item.label }}</span>
+          <span class="flex-1">{{ t(item.label) }}</span>
           <span v-if="props.counts[item.key]" class="text-xs tabular-nums text-ink-faint">
             {{ props.counts[item.key] }}
           </span>
@@ -79,8 +82,8 @@ function submitAdd(): void {
       </nav>
 
       <div class="mt-7 flex items-center justify-between px-3">
-        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">分类</span>
-        <button class="icon-btn h-7 w-7" aria-label="新增分类" @click="startAdd">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">{{ t('sidebar.categories') }}</span>
+        <button class="icon-btn h-7 w-7" :aria-label="t('sidebar.addCategory')" @click="startAdd">
           <AppIcon name="plus" :size="15" />
         </button>
       </div>
@@ -101,7 +104,7 @@ function submitAdd(): void {
           </span>
           <button
             class="text-ink-faint opacity-0 transition hover:text-peach-600 group-hover:opacity-100"
-            aria-label="删除分类"
+            :aria-label="t('common.deleteCategory')"
             @click="emit('remove-category', category.id)"
           >
             <AppIcon name="close" :size="14" />
@@ -114,13 +117,13 @@ function submitAdd(): void {
             v-model="newName"
             class="field py-2 text-sm"
             maxlength="24"
-            placeholder="分类名称"
+            :placeholder="t('sidebar.categoryName')"
             @keydown.enter.prevent="submitAdd"
             @keydown.esc.prevent="adding = false"
             @blur="submitAdd"
           />
         </div>
-        <p v-else-if="!props.categories.length" class="px-3 py-2 text-xs text-ink-faint">还没有分类</p>
+        <p v-else-if="!props.categories.length" class="px-3 py-2 text-xs text-ink-faint">{{ t('sidebar.noCategories') }}</p>
       </div>
     </div>
 
@@ -128,7 +131,7 @@ function submitAdd(): void {
     <div class="shrink-0 pt-6">
       <button class="soft-btn w-full" @click="emit('open-settings')">
         <AppIcon name="settings" :size="17" />
-        设置与数据
+        {{ t('sidebar.settings') }}
       </button>
     </div>
   </div>

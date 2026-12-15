@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import * as store from '@/db'
+import { locale, setLocale, type Locale } from './useI18n'
 
 export type SortMode = 'manual' | 'due' | 'priority'
 
@@ -14,6 +15,7 @@ export const IS_TAURI =
 const showCompleted = ref(true)
 const sortMode = ref<SortMode>('manual')
 const alwaysOnTop = ref(false)
+const language = ref<Locale>('zh')
 const ready = ref(false)
 
 /** 把置顶状态应用到原生窗口；非桌面端或权限未授予时静默跳过 */
@@ -31,6 +33,9 @@ async function load(): Promise<void> {
   showCompleted.value = await store.getSetting('showCompleted', true)
   sortMode.value = await store.getSetting<SortMode>('sortMode', 'manual')
   alwaysOnTop.value = await store.getSetting('alwaysOnTop', false)
+  // 语言属于设备本地偏好，不进同步队列；缺省值沿用浏览器语言/localStorage 的首屏判断
+  language.value = await store.getSetting<Locale>('language', locale.value)
+  setLocale(language.value)
   ready.value = true
   // 原生窗口不会跨会话记住置顶状态，每次启动按本地偏好恢复
   await applyAlwaysOnTop(alwaysOnTop.value)
@@ -52,15 +57,23 @@ async function setAlwaysOnTop(value: boolean): Promise<void> {
   await applyAlwaysOnTop(value)
 }
 
+async function setLanguage(value: Locale): Promise<void> {
+  language.value = value
+  await store.setSetting('language', value)
+  setLocale(value)
+}
+
 export function useSettings() {
   return {
     showCompleted,
     sortMode,
     alwaysOnTop,
+    language,
     ready,
     load,
     setShowCompleted,
     setSortMode,
     setAlwaysOnTop,
+    setLanguage,
   }
 }

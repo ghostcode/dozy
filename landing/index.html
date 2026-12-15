@@ -46,13 +46,23 @@
   /* nav */
   header.nav { position: sticky; top: 0; z-index: 50; background: rgba(255,252,247,.85); backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color .2s; }
   header.nav.scrolled { border-bottom-color: var(--cream-200); }
-  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; flex: none; }
   .brand-mark { width: 32px; height: 32px; border-radius: 10px; background: var(--mint-500); display: grid; place-items: center; color: #fff; }
   .nav-links { display: flex; gap: 30px; align-items: center; }
-  .nav-links a { font-size: 14px; color: var(--ink-soft); font-weight: 500; transition: color .18s; }
+  .nav-links a { font-size: 14px; color: var(--ink-soft); font-weight: 500; transition: color .18s; white-space: nowrap; }
   .nav-links a:hover { color: var(--mint-600); }
-  .nav-cta { padding: 9px 17px; font-size: 14px; border-radius: 11px; }
+  .nav-cta { padding: 9px 17px; font-size: 14px; border-radius: 11px; white-space: nowrap; }
+
+  /* language switch */
+  .lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--cream-100); border: 1px solid var(--cream-200); border-radius: 11px; flex: none; }
+  .lang-switch button {
+    border: 0; background: transparent; color: var(--ink-soft); font-family: inherit;
+    font-size: 12px; font-weight: 700; line-height: 1; padding: 6px 10px; border-radius: 8px;
+    cursor: pointer; transition: background .18s ease, color .18s ease;
+  }
+  .lang-switch button:hover { color: var(--mint-600); }
+  .lang-switch button.on { background: #fff; color: var(--mint-600); box-shadow: var(--shadow-soft); }
 
   /* hero */
   .hero { padding: 76px 0 88px; overflow: hidden; }
@@ -61,7 +71,7 @@
   .hero h1 .accent { color: var(--mint-600); }
   .hero-lead { margin-top: 22px; font-size: 18px; color: var(--ink-soft); max-width: 480px; line-height: 1.75; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-  .hero-note { margin-top: 18px; font-size: 13px; color: var(--ink-faint); display: flex; align-items: center; gap: 8px; }
+  .hero-note { margin-top: 18px; font-size: 13px; color: var(--ink-faint); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cream-300); display: inline-block; }
 
   /* mockup */
@@ -84,10 +94,9 @@
   .m-nav-item.on { background: var(--mint-100); color: var(--mint-600); font-weight: 600; }
   .m-main { flex: 1; padding: 22px 20px; min-width: 0; }
   .m-hello { font-size: 10px; color: var(--ink-faint); }
-  .m-h { font-size: 20px; font-weight: 700; margin-top: 2px; }
-  .m-input { margin-top: 16px; height: 36px; border: 1px solid var(--cream-200); border-radius: 10px; display: flex; align-items: center; gap: 8px; padding: 0 11px; background: #fff; }
+  .m-h { font-size: 20px; font-weight: 700; color: var(--ink); }
+  .m-input { margin-top: 16px; font-size: 11px; color: var(--ink-faint); height: 36px; border: 1px solid var(--cream-200); border-radius: 9px; display: flex; align-items: center; gap: 7px; padding: 0 11px; }
   .m-input .plus { width: 18px; height: 18px; border-radius: 50%; background: var(--mint-100); color: var(--mint-600); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
-  .m-input span.txt { font-size: 11px; color: var(--ink-faint); }
   .m-task { display: flex; align-items: flex-start; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--cream-100); }
   .m-check { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--cream-300); flex: none; margin-top: 2px; }
   .m-check.done { border-color: var(--mint-500); background: var(--mint-500); position: relative; }
@@ -101,7 +110,7 @@
   .chip-peach { background: var(--peach-100); color: var(--peach-600); }
   .chip-butter { background: var(--butter-100); color: #A8862F; }
   .chip-lilac { background: var(--lilac-100); color: var(--lilac-500); }
-  .m-pri { margin-left: auto; font-size: 9px; padding: 1px 7px; border-radius: 20px; background: var(--peach-50); color: var(--peach-600); white-space: nowrap; }
+  .m-pri { margin-left: auto; font-size: 9px; padding: 1px 7px; border-radius: 20px; background: var(--peach-50); color: var(--peach-600); }
   .float-badge { position: absolute; right: -16px; bottom: 26px; background: #fff; border: 1px solid var(--cream-200); border-radius: 13px; box-shadow: var(--shadow-card); padding: 11px 15px; display: flex; align-items: center; gap: 9px; transform: rotate(1.5deg); }
   .float-badge .ic { width: 28px; height: 28px; border-radius: 9px; background: var(--mint-100); color: var(--mint-600); display: grid; place-items: center; font-size: 14px; }
   .float-badge .l1 { font-size: 11px; font-weight: 700; }
@@ -132,7 +141,7 @@
   .feat { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; background: #fff; border: 1px solid var(--cream-200); border-radius: 16px; }
   .feat .bul { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; font-size: 13px; }
   .feat b { font-size: 15px; display: block; }
-  .feat small { display: block; color: var(--ink-faint); font-size: 12.5px; margin-top: 2px; }
+  .feat small { display: block; color: var(--ink-faint); font-size: 12.5px; margin-top: 2px; line-height: 1.5; }
 
   /* platforms */
   .platform { padding: 34px 30px; border-radius: 24px; border: 1px solid var(--cream-200); }
@@ -188,6 +197,8 @@
     .float-badge { right: 8px; bottom: 8px; }
     .m-side { display: none; }
     .btn { padding: 12px 18px; }
+    .nav-inner { gap: 8px; }
+    .lang-switch button { padding: 6px 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { scroll-behavior: auto !important; transition: none !important; }
@@ -203,12 +214,16 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
     </span>Dozy</a>
     <nav class="nav-links">
-      <a href="#why">为什么是 Dozy</a>
-      <a href="#features">功能</a>
-      <a href="#platforms">双端</a>
-      <a href="#privacy">隐私</a>
+      <a href="#why" data-i18n="navWhy">为什么是 Dozy</a>
+      <a href="#features" data-i18n="navFeatures">功能</a>
+      <a href="#platforms" data-i18n="navPlatforms">双端</a>
+      <a href="#privacy" data-i18n="navPrivacy">隐私</a>
     </nav>
-    <a href="https://dozy.ghostcode521.workers.dev" class="btn btn-primary nav-cta">在线试用</a>
+    <div class="lang-switch" role="group" aria-label="Language / 语言">
+      <button type="button" data-lang="zh" class="on" aria-pressed="true">中文</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a href="https://dozy.ghostcode521.workers.dev" class="btn btn-primary nav-cta" data-i18n="navCta">在线试用</a>
   </div>
 </header>
 
@@ -218,61 +233,61 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="reveal">
-        <span class="kicker">轻量 · 本地优先 · 无需注册</span>
+        <span class="kicker" data-i18n="heroKicker">轻量 · 本地优先 · 无需注册</span>
         <h1>Do less.<br /><span class="accent">Do easy.</span></h1>
-        <p class="hero-lead">一个打开就能用的待办应用。把事情记下来，然后安心去做——剩下的交给 Dozy。</p>
+        <p class="hero-lead" data-i18n="heroLead">一个打开就能用的待办应用。把事情记下来，然后安心去做——剩下的交给 Dozy。</p>
         <div class="hero-actions">
           <a href="https://dozy.ghostcode521.workers.dev" class="btn btn-primary">
-            在线试用
+            <span data-i18n="heroTry">在线试用</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <a href="https://dozy.zhuxinyong.com/downloads/dozy-setup.exe" class="btn btn-ghost">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
-            下载 Windows 版
+            <span data-i18n="heroDownload">下载 Windows 版</span>
           </a>
         </div>
-        <p class="hero-note"><span>免费使用</span><span class="dot"></span><span>无需注册</span><span class="dot"></span><span>数据留在你的设备</span></p>
+        <p class="hero-note"><span data-i18n="heroNote1">免费使用</span><span class="dot"></span><span data-i18n="heroNote2">无需注册</span><span class="dot"></span><span data-i18n="heroNote3">数据留在你的设备</span></p>
       </div>
 
       <div class="mockup-shell reveal">
         <div class="mockup">
-          <div class="m-bar"><i></i><i></i><i></i><span class="m-title-bar">dozy · 今天</span></div>
+          <div class="m-bar"><i></i><i></i><i></i><span class="m-title-bar" data-i18n="mTitleBar">dozy · 今天</span></div>
           <div class="m-body">
             <aside class="m-side">
               <div class="m-logo">✓ Dozy</div>
-              <div class="m-nav-item on">☀ 今天</div>
-              <div class="m-nav-item">◷ 即将到来</div>
-              <div class="m-nav-item">▤ 全部任务</div>
-              <div class="m-nav-item">◉ 已完成</div>
+              <div class="m-nav-item on" data-i18n="mNavToday">☀ 今天</div>
+              <div class="m-nav-item" data-i18n="mNavUpcoming">◷ 即将到来</div>
+              <div class="m-nav-item" data-i18n="mNavAll">▤ 全部任务</div>
+              <div class="m-nav-item" data-i18n="mNavDone">◉ 已完成</div>
             </aside>
             <div class="m-main">
-              <div class="m-hello">星期五 · 早上好</div>
-              <div class="m-h">今天</div>
-              <div class="m-input"><span class="plus">+</span><span class="txt">添加一件小事…</span></div>
+              <div class="m-hello" data-i18n="mHello">星期五 · 早上好</div>
+              <div class="m-h" data-i18n="mToday">今天</div>
+              <div class="m-input"><span class="plus">+</span><span class="txt" data-i18n="mInput">添加一件小事…</span></div>
               <div class="m-task">
                 <span class="m-check done"></span>
-                <div class="m-task-txt"><div class="t done">回复邮件</div></div>
+                <div class="m-task-txt"><div class="t done" data-i18n="mTask1">回复邮件</div></div>
               </div>
               <div class="m-task">
                 <span class="m-check"></span>
                 <div class="m-task-txt">
-                  <div class="t">整理本周项目笔记</div>
-                  <div class="m-tags"><span class="m-chip chip-mint">工作</span><span class="m-chip chip-butter">今天</span></div>
+                  <div class="t" data-i18n="mTask2">整理本周项目笔记</div>
+                  <div class="m-tags"><span class="m-chip chip-mint" data-i18n="mChipWork">工作</span><span class="m-chip chip-butter" data-i18n="mChipToday">今天</span></div>
                 </div>
-                <span class="m-pri">高优先</span>
+                <span class="m-pri" data-i18n="mPri">高优先</span>
               </div>
               <div class="m-task">
                 <span class="m-check"></span>
                 <div class="m-task-txt">
-                  <div class="t">买牛奶和水果</div>
-                  <div class="m-tags"><span class="m-chip chip-peach">生活</span></div>
+                  <div class="t" data-i18n="mTask3">买牛奶和水果</div>
+                  <div class="m-tags"><span class="m-chip chip-peach" data-i18n="mChipLife">生活</span></div>
                 </div>
               </div>
               <div class="m-task">
                 <span class="m-check"></span>
                 <div class="m-task-txt">
-                  <div class="t">周末读书一小时</div>
-                  <div class="m-tags"><span class="m-chip chip-lilac">成长</span></div>
+                  <div class="t" data-i18n="mTask4">周末读书一小时</div>
+                  <div class="m-tags"><span class="m-chip chip-lilac" data-i18n="mChipGrowth">成长</span></div>
                 </div>
               </div>
             </div>
@@ -280,7 +295,7 @@
         </div>
         <div class="float-badge">
           <div class="ic">☁</div>
-          <div><div class="l1">自动同步已开启</div><div class="l2">多设备保持一致</div></div>
+          <div><div class="l1" data-i18n="mSyncOn">自动同步已开启</div><div class="l2" data-i18n="mSyncSub">多设备保持一致</div></div>
         </div>
       </div>
     </div>
@@ -289,8 +304,8 @@
   <!-- ② 痛点 -->
   <section class="section pain">
     <div class="wrap reveal">
-      <blockquote>管理任务花的时间，<br />常常比<span>做任务</span>还多。</blockquote>
-      <p>大多数待办工具越用越重：团队、看板、提醒轰炸。Dozy 刻意做少——只留下你真正需要的。</p>
+      <blockquote data-i18n-html="painQuote">管理任务花的时间，<br />常常比<span>做任务</span>还多。</blockquote>
+      <p data-i18n="painLead">大多数待办工具越用越重：团队、看板、提醒轰炸。Dozy 刻意做少——只留下你真正需要的。</p>
     </div>
   </section>
 
@@ -299,37 +314,37 @@
     <div class="wrap">
       <div class="section-head reveal">
         <span class="kicker">Why Dozy</span>
-        <h2>少一点管理，多一点完成</h2>
-        <p>五条简单原则，贯穿在每一次打开与关闭之间。</p>
+        <h2 data-i18n="whyTitle">少一点管理，多一点完成</h2>
+        <p data-i18n="whyLead">四条简单原则，贯穿在每一次打开与关闭之间。</p>
       </div>
       <div class="grid-4">
         <div class="card reveal">
           <div class="ico i-mint">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
           </div>
-          <h3>本地优先</h3>
-          <p>所有数据先存到你的设备，断网也能照常使用与记录。</p>
+          <h3 data-i18n="card1Title">本地优先</h3>
+          <p data-i18n="card1Desc">所有数据先存到你的设备，断网也能照常使用与记录。</p>
         </div>
         <div class="card reveal">
           <div class="ico i-peach">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
-          <h3>无需注册</h3>
-          <p>游客态就是完整功能，打开即用，不被账号拦在门外。</p>
+          <h3 data-i18n="card2Title">无需注册</h3>
+          <p data-i18n="card2Desc">游客态就是完整功能，打开即用，不被账号拦在门外。</p>
         </div>
         <div class="card reveal">
           <div class="ico i-lilac">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
-          <h3>数据归你</h3>
-          <p>随时导出备份，也能一键从云端恢复，不被任何平台锁定。</p>
+          <h3 data-i18n="card3Title">数据归你</h3>
+          <p data-i18n="card3Desc">随时导出备份，也能一键从云端恢复，不被任何平台锁定。</p>
         </div>
         <div class="card reveal">
           <div class="ico i-sky">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-8-5M3 12a9 9 0 0 1 9-9 9 9 0 0 1 8 5"/><path d="M21 3v6h-6M3 21v-6h6"/></svg>
           </div>
-          <h3>云端就绪</h3>
-          <p>想跨设备时再登录，游客数据完整迁移，不覆盖云端任务。</p>
+          <h3 data-i18n="card4Title">云端就绪</h3>
+          <p data-i18n="card4Desc">想跨设备时再登录，游客数据完整迁移，不覆盖云端任务。</p>
         </div>
       </div>
     </div>
@@ -340,16 +355,16 @@
     <div class="wrap">
       <div class="section-head reveal">
         <span class="kicker">Features</span>
-        <h2>刚刚好的功能</h2>
-        <p>覆盖真实需要，不做多余复杂。</p>
+        <h2 data-i18n="featTitle">刚刚好的功能</h2>
+        <p data-i18n="featLead">覆盖真实需要，不做多余复杂。</p>
       </div>
       <div class="feat-list">
-        <div class="feat reveal"><div class="bul i-mint">☀</div><div><b>多个视图</b><small>今天 · 即将到来 · 全部 · 已完成 · 按分类</small></div></div>
-        <div class="feat reveal"><div class="bul i-lilac">▤</div><div><b>任务属性</b><small>分类色彩 · 优先级 · 截止日期 · 备注</small></div></div>
-        <div class="feat reveal"><div class="bul i-sky">◷</div><div><b>自动同步</b><small>改动自动上传，前台、联网时自动拉取</small></div></div>
-        <div class="feat reveal"><div class="bul i-peach">↺</div><div><b>撤销与恢复</b><small>软删除可撤销，冲突逐条裁决</small></div></div>
-        <div class="feat reveal"><div class="bul i-butter">⚙</div><div><b>偏好设置</b><small>显示偏好与排序，全部存于本地</small></div></div>
-        <div class="feat reveal"><div class="bul i-mint">⇩</div><div><b>备份无忧</b><small>导出 JSON 备份，从云端一键恢复</small></div></div>
+        <div class="feat reveal"><div class="bul i-mint">☀</div><div><b data-i18n="feat1b">多个视图</b><small data-i18n="feat1s">今天 · 即将到来 · 全部 · 已完成 · 按分类</small></div></div>
+        <div class="feat reveal"><div class="bul i-lilac">▤</div><div><b data-i18n="feat2b">任务属性</b><small data-i18n="feat2s">分类色彩 · 优先级 · 截止日期 · 备注</small></div></div>
+        <div class="feat reveal"><div class="bul i-sky">◷</div><div><b data-i18n="feat3b">自动同步</b><small data-i18n="feat3s">改动自动上传，前台、联网时自动拉取</small></div></div>
+        <div class="feat reveal"><div class="bul i-peach">↺</div><div><b data-i18n="feat4b">撤销与恢复</b><small data-i18n="feat4s">软删除可撤销，冲突逐条裁决</small></div></div>
+        <div class="feat reveal"><div class="bul i-butter">⚙</div><div><b data-i18n="feat5b">偏好设置</b><small data-i18n="feat5s">显示偏好与排序，全部存于本地</small></div></div>
+        <div class="feat reveal"><div class="bul i-mint">⇩</div><div><b data-i18n="feat6b">备份无忧</b><small data-i18n="feat6s">导出 JSON 备份，从云端一键恢复</small></div></div>
       </div>
     </div>
   </section>
@@ -359,8 +374,8 @@
     <div class="wrap">
       <div class="section-head reveal">
         <span class="kicker">Everywhere</span>
-        <h2>网页与桌面，同一套数据</h2>
-        <p>随时随地打开，任务始终保持一致。</p>
+        <h2 data-i18n="platTitle">网页与桌面，同一套数据</h2>
+        <p data-i18n="platLead">随时随地打开，任务始终保持一致。</p>
       </div>
       <div class="grid-2">
         <div class="platform web reveal">
@@ -368,23 +383,23 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>
           </div>
           <h3>Web / PWA</h3>
-          <p class="lead">浏览器直接打开，也能安装到桌面。</p>
+          <p class="lead" data-i18n="webLead">浏览器直接打开，也能安装到桌面。</p>
           <ul>
-            <li>数据本地存储，离线可用</li>
-            <li>安装后像原生应用一样启动</li>
-            <li>自动更新，永远是新版本</li>
+            <li data-i18n="webLi1">数据本地存储，离线可用</li>
+            <li data-i18n="webLi2">安装后像原生应用一样启动</li>
+            <li data-i18n="webLi3">自动更新，永远是新版本</li>
           </ul>
         </div>
         <div class="platform desktop reveal">
           <div class="p-ic i-mint">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           </div>
-          <h3>Windows 桌面</h3>
-          <p class="lead">原生体验，安静地待在系统托盘。</p>
+          <h3 data-i18n="deskTitle">Windows 桌面</h3>
+          <p class="lead" data-i18n="deskLead">原生体验，安静地待在系统托盘。</p>
           <ul>
-            <li>托盘常驻，关闭窗口不打断</li>
-            <li>单实例，窗口置顶随心切换</li>
-            <li>中文安装向导，原生保存对话框</li>
+            <li data-i18n="deskLi1">托盘常驻，关闭窗口不打断</li>
+            <li data-i18n="deskLi2">单实例，窗口置顶随心切换</li>
+            <li data-i18n="deskLi3">中文安装向导，原生保存对话框</li>
           </ul>
         </div>
       </div>
@@ -396,13 +411,13 @@
     <div class="wrap privacy-grid">
       <div class="reveal">
         <span class="kicker">Privacy first</span>
-        <h2>你的事，只属于你</h2>
-        <p class="sub">隐私不是附加选项，而是默认设置。</p>
+        <h2 data-i18n="privTitle">你的事，只属于你</h2>
+        <p class="sub" data-i18n="privLead">隐私不是附加选项，而是默认设置。</p>
       </div>
       <div>
-        <div class="p-item reveal"><div class="num">01</div><div><b>数据默认留在本机</b><p>游客态所有任务只存在你的设备，不上传、不外传。</p></div></div>
-        <div class="p-item reveal"><div class="num">02</div><div><b>验证码登录，没有密码</b><p>邮箱验证码登录，验证码只存哈希，会话签名保存。</p></div></div>
-        <div class="p-item reveal"><div class="num">03</div><div><b>随时带走你的数据</b><p>一键导出完整备份，也能从云端恢复，绝不被锁定。</p></div></div>
+        <div class="p-item reveal"><div class="num">01</div><div><b data-i18n="priv1b">数据默认留在本机</b><p data-i18n="priv1p">游客态所有任务只存在你的设备，不上传、不外传。</p></div></div>
+        <div class="p-item reveal"><div class="num">02</div><div><b data-i18n="priv2b">验证码登录，没有密码</b><p data-i18n="priv2p">邮箱验证码登录，验证码只存哈希，会话签名保存。</p></div></div>
+        <div class="p-item reveal"><div class="num">03</div><div><b data-i18n="priv3b">随时带走你的数据</b><p data-i18n="priv3p">一键导出完整备份，也能从云端恢复，绝不被锁定。</p></div></div>
       </div>
     </div>
   </section>
@@ -410,11 +425,11 @@
   <!-- ⑦ 收尾 CTA -->
   <section class="cta">
     <div class="wrap reveal">
-      <h2>今天就，少做一点。</h2>
-      <p>把琐事交给 Dozy，把注意力留给真正重要的事。</p>
+      <h2 data-i18n="ctaTitle">今天就，少做一点。</h2>
+      <p data-i18n="ctaLead">把琐事交给 Dozy，把注意力留给真正重要的事。</p>
       <div class="hero-actions">
-        <a href="https://dozy.ghostcode521.workers.dev" class="btn btn-primary">在线试用</a>
-        <a href="https://dozy.zhuxinyong.com/downloads/dozy-setup.exe" class="btn btn-ghost">下载 Windows 版</a>
+        <a href="https://dozy.ghostcode521.workers.dev" class="btn btn-primary" data-i18n="ctaTry">在线试用</a>
+        <a href="https://dozy.zhuxinyong.com/downloads/dozy-setup.exe" class="btn btn-ghost" data-i18n="ctaDownload">下载 Windows 版</a>
       </div>
     </div>
   </section>
@@ -432,6 +447,137 @@
 </footer>
 
 <script>
+  var I18N = {
+    navWhy:        { zh: '为什么是 Dozy', en: 'Why Dozy' },
+    navFeatures:   { zh: '功能', en: 'Features' },
+    navPlatforms:  { zh: '双端', en: 'Platforms' },
+    navPrivacy:    { zh: '隐私', en: 'Privacy' },
+    navCta:        { zh: '在线试用', en: 'Try it online' },
+
+    heroKicker:    { zh: '轻量 · 本地优先 · 无需注册', en: 'Lightweight · Local-first · No sign-up' },
+    heroLead:      { zh: '一个打开就能用的待办应用。把事情记下来，然后安心去做——剩下的交给 Dozy。',
+                     en: 'A to-do app you can use the moment you open it. Write things down, then get on with your day — Dozy takes care of the rest.' },
+    heroTry:       { zh: '在线试用', en: 'Try it online' },
+    heroDownload:  { zh: '下载 Windows 版', en: 'Download for Windows' },
+    heroNote1:     { zh: '免费使用', en: 'Free to use' },
+    heroNote2:     { zh: '无需注册', en: 'No sign-up' },
+    heroNote3:     { zh: '数据留在你的设备', en: 'Your data stays on your device' },
+
+    mTitleBar:     { zh: 'dozy · 今天', en: 'dozy · Today' },
+    mNavToday:     { zh: '☀ 今天', en: '☀ Today' },
+    mNavUpcoming:  { zh: '◷ 即将到来', en: '◷ Upcoming' },
+    mNavAll:       { zh: '▤ 全部任务', en: '▤ All tasks' },
+    mNavDone:      { zh: '◉ 已完成', en: '◉ Done' },
+    mHello:        { zh: '星期五 · 早上好', en: 'Friday · Good morning' },
+    mToday:        { zh: '今天', en: 'Today' },
+    mInput:        { zh: '添加一件小事…', en: 'Add a little thing…' },
+    mTask1:        { zh: '回复邮件', en: 'Reply to emails' },
+    mTask2:        { zh: '整理本周项目笔记', en: "Organize this week's project notes" },
+    mChipWork:     { zh: '工作', en: 'Work' },
+    mChipToday:    { zh: '今天', en: 'Today' },
+    mPri:          { zh: '高优先', en: 'High priority' },
+    mTask3:        { zh: '买牛奶和水果', en: 'Buy milk and fruit' },
+    mChipLife:     { zh: '生活', en: 'Life' },
+    mTask4:        { zh: '周末读书一小时', en: 'Read for an hour this weekend' },
+    mChipGrowth:   { zh: '成长', en: 'Growth' },
+    mSyncOn:       { zh: '自动同步已开启', en: 'Auto-sync is on' },
+    mSyncSub:      { zh: '多设备保持一致', en: 'In sync across devices' },
+
+    painQuote:     { zh: '管理任务花的时间，<br />常常比<span>做任务</span>还多。',
+                     en: 'Managing tasks often takes <span>more time</span><br />than actually doing them.' },
+    painLead:      { zh: '大多数待办工具越用越重：团队、看板、提醒轰炸。Dozy 刻意做少——只留下你真正需要的。',
+                     en: 'Most to-do tools get heavier the longer you use them: teams, boards, endless reminders. Dozy deliberately does less — keeping only what you actually need.' },
+
+    whyTitle:      { zh: '少一点管理，多一点完成', en: 'Less managing, more getting done' },
+    whyLead:       { zh: '四条简单原则，贯穿在每一次打开与关闭之间。', en: 'Four simple principles, in every open and close.' },
+    card1Title:    { zh: '本地优先', en: 'Local-first' },
+    card1Desc:     { zh: '所有数据先存到你的设备，断网也能照常使用与记录。', en: 'Everything is saved to your device first, so it keeps working offline.' },
+    card2Title:    { zh: '无需注册', en: 'No sign-up' },
+    card2Desc:     { zh: '游客态就是完整功能，打开即用，不被账号拦在门外。', en: 'Guest mode is the full app — no account standing between you and your tasks.' },
+    card3Title:    { zh: '数据归你', en: 'Your data, yours' },
+    card3Desc:     { zh: '随时导出备份，也能一键从云端恢复，不被任何平台锁定。', en: 'Export a backup anytime, restore from the cloud in one tap, and never get locked in.' },
+    card4Title:    { zh: '云端就绪', en: 'Cloud-ready' },
+    card4Desc:     { zh: '想跨设备时再登录，游客数据完整迁移，不覆盖云端任务。', en: 'Sign in only when you want multiple devices — guest data migrates in full, without overwriting cloud tasks.' },
+
+    featTitle:     { zh: '刚刚好的功能', en: 'Just enough features' },
+    featLead:      { zh: '覆盖真实需要，不做多余复杂。', en: 'Covers what you really need, nothing more.' },
+    feat1b:        { zh: '多个视图', en: 'Multiple views' },
+    feat1s:        { zh: '今天 · 即将到来 · 全部 · 已完成 · 按分类', en: 'Today · Upcoming · All · Done · By category' },
+    feat2b:        { zh: '任务属性', en: 'Task details' },
+    feat2s:        { zh: '分类色彩 · 优先级 · 截止日期 · 备注', en: 'Colored categories · Priority · Due dates · Notes' },
+    feat3b:        { zh: '自动同步', en: 'Auto-sync' },
+    feat3s:        { zh: '改动自动上传，前台、联网时自动拉取', en: 'Changes upload automatically and sync back when you are online' },
+    feat4b:        { zh: '撤销与恢复', en: 'Undo & recover' },
+    feat4s:        { zh: '软删除可撤销，冲突逐条裁决', en: 'Undo soft deletes and resolve conflicts one by one' },
+    feat5b:        { zh: '偏好设置', en: 'Preferences' },
+    feat5s:        { zh: '显示偏好与排序，全部存于本地', en: 'Display and sorting preferences, all stored locally' },
+    feat6b:        { zh: '备份无忧', en: 'Easy backup' },
+    feat6s:        { zh: '导出 JSON 备份，从云端一键恢复', en: 'Export a JSON backup or restore from the cloud in one tap' },
+
+    platTitle:     { zh: '网页与桌面，同一套数据', en: 'Web and desktop, one set of data' },
+    platLead:      { zh: '随时随地打开，任务始终保持一致。', en: 'Open it anywhere — your tasks stay in sync.' },
+    webLead:       { zh: '浏览器直接打开，也能安装到桌面。', en: 'Open in your browser, or install it on your desktop.' },
+    webLi1:        { zh: '数据本地存储，离线可用', en: 'Local storage, works offline' },
+    webLi2:        { zh: '安装后像原生应用一样启动', en: 'Launches like a native app once installed' },
+    webLi3:        { zh: '自动更新，永远是新版本', en: 'Updates automatically, always the latest' },
+    deskTitle:     { zh: 'Windows 桌面', en: 'Windows desktop' },
+    deskLead:      { zh: '原生体验，安静地待在系统托盘。', en: 'A native experience that quietly lives in your tray.' },
+    deskLi1:       { zh: '托盘常驻，关闭窗口不打断', en: 'Stays in the tray; closing the window will not stop it' },
+    deskLi2:       { zh: '单实例，窗口置顶随心切换', en: 'Single instance, with always-on-top when you need it' },
+    deskLi3:       { zh: '中文安装向导，原生保存对话框', en: 'Chinese-language installer, native save dialogs' },
+
+    privTitle:     { zh: '你的事，只属于你', en: 'Your tasks, yours alone' },
+    privLead:      { zh: '隐私不是附加选项，而是默认设置。', en: 'Privacy is not an option — it is the default.' },
+    priv1b:        { zh: '数据默认留在本机', en: 'Data stays on your device' },
+    priv1p:        { zh: '游客态所有任务只存在你的设备，不上传、不外传。', en: 'As a guest, every task lives only on your device — never uploaded or shared.' },
+    priv2b:        { zh: '验证码登录，没有密码', en: 'Code sign-in, no passwords' },
+    priv2p:        { zh: '邮箱验证码登录，验证码只存哈希，会话签名保存。', en: 'Sign in with an email code; only its hash is stored, and sessions are signed.' },
+    priv3b:        { zh: '随时带走你的数据', en: 'Take your data with you' },
+    priv3p:        { zh: '一键导出完整备份，也能从云端恢复，绝不被锁定。', en: 'Export a full backup anytime or restore from the cloud — never locked in.' },
+
+    ctaTitle:      { zh: '今天就，少做一点。', en: 'Do less, starting today.' },
+    ctaLead:       { zh: '把琐事交给 Dozy，把注意力留给真正重要的事。', en: 'Hand the small stuff to Dozy and keep your focus on what matters.' },
+    ctaTry:        { zh: '在线试用', en: 'Try it online' },
+    ctaDownload:   { zh: '下载 Windows 版', en: 'Download for Windows' },
+
+    metaDesc:      { zh: 'Dozy 是一个轻量、本地优先的待办应用。打开就能用，不需注册，数据默认留在你的设备上。',
+                     en: 'Dozy is a lightweight, local-first to-do app. Open it and start — no sign-up, and your data stays on your device by default.' }
+  };
+
+  var LANG_KEY = 'dozy-landing-lang';
+
+  function setLang(lang) {
+    if (lang !== 'zh' && lang !== 'en') lang = 'zh';
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = 'Dozy — Do less. Do easy.';
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', I18N.metaDesc[lang]);
+
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var entry = I18N[el.getAttribute('data-i18n')];
+      if (entry) el.textContent = entry[lang];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+      var entry = I18N[el.getAttribute('data-i18n-html')];
+      if (entry) el.innerHTML = entry[lang];
+    });
+    document.querySelectorAll('.lang-switch button').forEach(function (btn) {
+      var active = btn.getAttribute('data-lang') === lang;
+      btn.classList.toggle('on', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+  }
+
+  document.querySelectorAll('.lang-switch button').forEach(function (btn) {
+    btn.addEventListener('click', function () { setLang(btn.getAttribute('data-lang')); });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+  var initial = saved || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+  setLang(initial);
+
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }

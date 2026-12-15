@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { useSync } from '@/composables/useSync'
+import { useI18n } from '@/composables/useI18n'
+import { relativeTime } from '@/utils/date'
 import type { SyncConflict } from '@/api/sync'
 import type { Category, Todo } from '@/db/types'
 
@@ -9,6 +11,7 @@ const props = withDefaults(defineProps<{ visible: boolean; demo?: boolean }>(), 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'resolved'): void }>()
 
 const { conflicts, resolveConflicts } = useSync()
+const { t, locale, localizeError, priorityShortLabel, colorLabel } = useI18n()
 const choices = ref<Record<string, 'local' | 'remote'>>({})
 const busy = ref(false)
 const errorMsg = ref('')
@@ -26,28 +29,29 @@ watch(() => props.visible, (open) => {
 type Side = 'local' | 'remote'
 interface FieldRow { label: string; value: string; changed: boolean }
 
-const priorityNames: Record<string, string> = { none: '无', low: '低', medium: '中', high: '高' }
-const colorNames: Record<string, string> = {
-  mint: '薄荷绿', peach: '蜜桃粉', butter: '奶油黄', lilac: '丁香紫', sky: '天空蓝',
-}
-
 function fieldsOf(version: Todo | Category, entity: 'todo' | 'category'): FieldRow[] {
   const deleted = Boolean((version as { deletedAt?: number | null }).deletedAt)
   if (entity === 'category') {
     const c = version as Category
     return [
-      { label: '名称', value: c.name || '—', changed: false },
-      { label: '颜色', value: colorNames[c.color] ?? c.color, changed: false },
-      { label: '状态', value: deleted ? '已删除' : '正常', changed: false },
+      { label: t('conflict.field.name'), value: c.name || '—', changed: false },
+      { label: t('conflict.field.color'), value: colorLabel(c.color), changed: false },
+      { label: t('conflict.field.status'), value: deleted ? t('conflict.status.deleted') : t('conflict.status.normal'), changed: false },
     ]
   }
-  const t = version as Todo
+  const todo = version as Todo
   return [
-    { label: '标题', value: t.title || '—', changed: false },
-    { label: '备注', value: t.notes || '—', changed: false },
-    { label: '状态', value: deleted ? '已删除' : t.completed ? '已完成' : '进行中', changed: false },
-    { label: '优先级', value: priorityNames[t.priority] ?? '无', changed: false },
-    { label: '截止', value: t.dueDate || '无', changed: false },
+    { label: t('conflict.field.title'), value: todo.title || '—', changed: false },
+    { label: t('conflict.field.notes'), value: todo.notes || '—', changed: false },
+    {
+      label: t('conflict.field.status'),
+      value: deleted
+        ? t('conflict.status.deleted')
+        : todo.completed ? t('conflict.status.completed') : t('conflict.status.inProgress'),
+      changed: false,
+    },
+    { label: t('conflict.field.priority'), value: priorityShortLabel(todo.priority), changed: false },
+    { label: t('conflict.field.due'), value: todo.dueDate || t('common.none'), changed: false },
   ]
 }
 
@@ -73,12 +77,7 @@ function select(item: SyncConflict, side: Side): void {
 }
 
 function timeOf(ts: number): string {
-  if (!ts) return '—'
-  const diff = Date.now() - ts
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} 小时前`
-  return `${Math.floor(diff / 86400000)} 天前`
+  return relativeTime(ts, locale.value)
 }
 
 function close(): void {
@@ -98,7 +97,7 @@ async function apply(): Promise<void> {
     emit('resolved')
     emit('close')
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '处理失败，请重试'
+    errorMsg.value = localizeError(err) || t('conflict.fail')
   } finally {
     busy.value = false
   }
@@ -117,13 +116,13 @@ function makeDemoConflicts(): SyncConflict[] {
   return [
     {
       opId: 'preview-op-1', entity: 'todo', entityId: baseTodo.id,
-      title: '整理季度复盘材料',
+      title: t('conflict.demo.title1'),
       local: {
-        ...baseTodo, title: '整理季度复盘材料', notes: '补充上周的客户反馈数据',
+        ...baseTodo, title: t('conflict.demo.title1'), notes: t('conflict.demo.notes1'),
         priority: 'high', dueDate: '2026-12-12', version: 3, updatedAt: now - 12 * 60000,
       },
       remote: {
-        ...baseTodo, title: '整理季度复盘会议材料', notes: '等设计稿确认后再开始',
+        ...baseTodo, title: t('conflict.demo.title1Remote'), notes: t('conflict.demo.notes1Remote'),
         priority: 'medium', dueDate: '2026-12-15', version: 4, updatedAt: now - 5 * 60000,
       },
       localVersion: 3, remoteVersion: 4,
@@ -132,9 +131,9 @@ function makeDemoConflicts(): SyncConflict[] {
     },
     {
       opId: 'preview-op-2', entity: 'category', entityId: baseCategory.id,
-      title: '工作',
-      local: { ...baseCategory, name: '工作', color: 'mint', version: 2, updatedAt: now - 3600000 },
-      remote: { ...baseCategory, name: '工作与项目', color: 'sky', version: 3, updatedAt: now - 1800000 },
+      title: t('conflict.demo.title2'),
+      local: { ...baseCategory, name: t('conflict.demo.name2'), color: 'mint', version: 2, updatedAt: now - 3600000 },
+      remote: { ...baseCategory, name: t('conflict.demo.name2Remote'), color: 'sky', version: 3, updatedAt: now - 1800000 },
       localVersion: 2, remoteVersion: 3,
       localUpdatedAt: now - 3600000, remoteUpdatedAt: now - 1800000,
       demo: true,
@@ -157,19 +156,19 @@ function makeDemoConflicts(): SyncConflict[] {
               <AppIcon name="layers" :size="20" />
             </span>
             <div>
-              <h2 class="text-base font-semibold text-ink sm:text-lg">{{ shown.length }} 处内容需要你决定</h2>
+              <h2 class="text-base font-semibold text-ink sm:text-lg">{{ t('conflict.title', { n: shown.length }) }}</h2>
               <p class="mt-1 text-xs leading-5 text-ink-soft">
-                这些内容在两台设备上都被改过。选一个你想保留的版本，另一个会被替换。
+                {{ t('conflict.desc') }}
               </p>
             </div>
           </div>
-          <button class="icon-btn" aria-label="关闭" @click="close">
+          <button class="icon-btn" :aria-label="t('common.close')" @click="close">
             <AppIcon name="close" :size="18" />
           </button>
         </div>
 
         <div v-if="props.demo" class="mb-4 rounded-xl bg-butter-50 px-3 py-2 text-[11px] text-ink-soft">
-          样式预览 · 下面是示例数据，关闭后不会产生任何改动。
+          {{ t('conflict.demoNote') }}
         </div>
         <p v-if="errorMsg" class="mb-4 rounded-xl bg-peach-50 px-3 py-2 text-center text-xs text-peach-600">
           {{ errorMsg }}
@@ -187,7 +186,7 @@ function makeDemoConflicts(): SyncConflict[] {
                   class="chip"
                   :class="item.entity === 'todo' ? 'bg-mint-50 text-mint-600' : 'bg-butter-50 text-butter-600'"
                 >
-                  {{ item.entity === 'todo' ? '任务' : '分类' }}
+                  {{ t(item.entity === 'todo' ? 'conflict.todo' : 'conflict.category') }}
                 </span>
                 <h3 class="truncate text-sm font-medium text-ink">{{ item.title }}</h3>
               </div>
@@ -214,7 +213,7 @@ function makeDemoConflicts(): SyncConflict[] {
                     :class="side === 'local' ? 'text-mint-600' : 'text-lilac-600'"
                   >
                     <AppIcon :name="side === 'local' ? 'layers' : 'cloud'" :size="14" />
-                    {{ side === 'local' ? '此设备' : '云端' }}
+                    {{ t(side === 'local' ? 'conflict.local' : 'conflict.cloud') }}
                   </span>
                   <span class="flex items-center gap-1.5 text-[10px] text-ink-faint">
                     {{ timeOf(side === 'local' ? item.localUpdatedAt : item.remoteUpdatedAt) }}
@@ -233,7 +232,7 @@ function makeDemoConflicts(): SyncConflict[] {
                     :key="field.label"
                     class="flex items-start gap-2 text-[11px] leading-4"
                   >
-                    <dt class="w-9 shrink-0 text-ink-faint">{{ field.label }}</dt>
+                    <dt class="w-14 shrink-0 text-ink-faint">{{ field.label }}</dt>
                     <dd
                       class="min-w-0 flex-1 break-words"
                       :class="field.changed ? 'font-medium text-ink' : 'text-ink-soft'"
@@ -253,16 +252,16 @@ function makeDemoConflicts(): SyncConflict[] {
 
         <div class="mt-5 flex flex-col gap-3 border-t border-cream-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-[11px] leading-4 text-ink-faint">
-            默认保留此设备版本，点击云端卡片可切换。
+            {{ t('conflict.notice') }}
           </p>
           <div class="flex shrink-0 gap-2">
-            <button class="soft-btn" @click="close">{{ props.demo ? '关闭预览' : '稍后处理' }}</button>
+            <button class="soft-btn" @click="close">{{ props.demo ? t('conflict.closePreview') : t('conflict.later') }}</button>
             <button
               class="rounded-xl bg-mint-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-mint-600 disabled:opacity-50"
               :disabled="busy || !shown.length"
               @click="apply"
             >
-              {{ props.demo ? '应用选择（示例）' : busy ? '处理中…' : '应用选择并同步' }}
+              {{ props.demo ? t('conflict.applyDemo') : busy ? t('conflict.applying') : t('conflict.apply') }}
             </button>
           </div>
         </div>

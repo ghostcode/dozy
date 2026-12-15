@@ -4,6 +4,7 @@ import AppIcon from './AppIcon.vue'
 import type { Category, Priority, Todo, TodoInput } from '@/db/types'
 import { formatDue } from '@/utils/date'
 import { categoryTheme, priorityTheme } from '@/utils/theme'
+import { useI18n } from '@/composables/useI18n'
 
 const props = defineProps<{ todo: Todo; categories: Category[]; category?: Category }>()
 const emit = defineEmits<{
@@ -12,6 +13,8 @@ const emit = defineEmits<{
   (e: 'update', id: string, patch: Partial<TodoInput>): void
 }>()
 
+const { t, locale, priorityLabel } = useI18n()
+
 const editing = ref(false)
 const editTitle = ref('')
 const editNotes = ref('')
@@ -19,7 +22,14 @@ const editCategory = ref('')
 const editPriority = ref<Priority>('none')
 const editDue = ref('')
 
-const due = computed(() => formatDue(props.todo.dueDate))
+const priorityOptions = [
+  { value: 'none', label: 'common.normal' },
+  { value: 'low', label: 'common.low' },
+  { value: 'medium', label: 'common.medium' },
+  { value: 'high', label: 'common.high' },
+] as const
+
+const due = computed(() => formatDue(props.todo.dueDate, locale.value))
 const dueClass = computed(() => {
   if (!due.value) return ''
   return {
@@ -68,7 +78,7 @@ function cancelEdit(): void {
             ? 'border-mint-500 bg-mint-500 text-white'
             : 'border-cream-300 text-transparent hover:border-mint-500 hover:bg-mint-50'
         "
-        :aria-label="props.todo.completed ? '标记为未完成' : '标记为完成'"
+        :aria-label="props.todo.completed ? t('row.markUndone') : t('row.markDone')"
         @click="emit('toggle', props.todo.id)"
       >
         <AppIcon name="check" :size="13" :stroke-width="2.8" />
@@ -100,15 +110,15 @@ function cancelEdit(): void {
       <div class="flex shrink-0 items-center gap-1.5">
         <span v-if="props.todo.priority !== 'none' && !props.todo.completed" class="chip" :class="priority.chip">
           <span class="h-1.5 w-1.5 rounded-full" :class="priority.dot" />
-          {{ priority.label }}优先
+          {{ priorityLabel(props.todo.priority) }}
         </span>
         <div class="flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-          <button class="icon-btn h-8 w-8" aria-label="编辑" @click="startEdit">
+          <button class="icon-btn h-8 w-8" :aria-label="t('row.edit')" @click="startEdit">
             <AppIcon name="edit" :size="16" />
           </button>
           <button
             class="icon-btn h-8 w-8 hover:bg-peach-50 hover:text-peach-600"
-            aria-label="删除"
+            :aria-label="t('row.delete')"
             @click="emit('remove', props.todo.id)"
           >
             <AppIcon name="trash" :size="16" />
@@ -118,27 +128,26 @@ function cancelEdit(): void {
     </div>
 
     <div v-if="editing" class="mt-3 border-t border-cream-200 pt-3">
-      <input v-model="editTitle" class="field mb-2" maxlength="200" placeholder="任务标题" @keydown.enter.prevent="saveEdit" />
-      <textarea v-model="editNotes" rows="2" class="field mb-2 resize-none" maxlength="1000" placeholder="备注" />
+      <input v-model="editTitle" class="field mb-2" maxlength="200" :placeholder="t('row.titlePlaceholder')" @keydown.enter.prevent="saveEdit" />
+      <textarea v-model="editNotes" rows="2" class="field mb-2 resize-none" maxlength="1000" :placeholder="t('row.notesPlaceholder')" />
       <div class="flex flex-wrap items-center gap-2">
-        <select v-model="editCategory" class="field w-auto min-w-[104px] py-2" aria-label="分类">
-          <option value="">无分类</option>
+        <select v-model="editCategory" class="field w-auto min-w-[104px] py-2" :aria-label="t('common.category')">
+          <option value="">{{ t('common.noCategory') }}</option>
           <option v-for="item in props.categories" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
-        <select v-model="editPriority" class="field w-auto py-2" aria-label="优先级">
-          <option value="none">普通</option>
-          <option value="low">低优先</option>
-          <option value="medium">中优先</option>
-          <option value="high">高优先</option>
+        <select v-model="editPriority" class="field w-auto py-2" :aria-label="t('common.priority')">
+          <option v-for="option in priorityOptions" :key="option.value" :value="option.value">
+            {{ t(option.label) }}
+          </option>
         </select>
-        <input v-model="editDue" type="date" class="field w-auto py-2" aria-label="截止日期" />
+        <input v-model="editDue" type="date" class="field w-auto py-2" :aria-label="t('common.dueDate')" />
         <div class="ml-auto flex items-center gap-1">
-          <button class="soft-btn text-xs" @click="cancelEdit">取消</button>
+          <button class="soft-btn text-xs" @click="cancelEdit">{{ t('row.cancel') }}</button>
           <button
             class="rounded-xl bg-mint-500 px-3 py-2 text-xs font-medium text-white transition hover:bg-mint-600 active:scale-95"
             @click="saveEdit"
           >
-            保存
+            {{ t('row.save') }}
           </button>
         </div>
       </div>

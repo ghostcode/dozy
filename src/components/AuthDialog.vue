@@ -3,12 +3,14 @@ import { ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useSync } from '@/composables/useSync'
+import { useI18n } from '@/composables/useI18n'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'signed-in'): void }>()
 
 const { requestCode, signIn } = useAuth()
 const { migrateAndSync, syncing } = useSync()
+const { t, localizeError } = useI18n()
 
 const step = ref<'email' | 'code'>('email')
 const email = ref('')
@@ -33,7 +35,7 @@ function close(): void {
 async function submitEmail(): Promise<void> {
   const value = email.value.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    errorMsg.value = '请输入有效的邮箱地址'
+    errorMsg.value = t('auth.invalidEmail')
     return
   }
   busy.value = true
@@ -43,7 +45,7 @@ async function submitEmail(): Promise<void> {
     if (dev) devCode.value = dev
     step.value = 'code'
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '发送失败，请重试'
+    errorMsg.value = localizeError(err) || t('auth.sendFail')
   } finally {
     busy.value = false
   }
@@ -51,7 +53,7 @@ async function submitEmail(): Promise<void> {
 
 async function submitCode(): Promise<void> {
   if (!/^\d{6}$/.test(code.value)) {
-    errorMsg.value = '请输入 6 位验证码'
+    errorMsg.value = t('auth.invalidCode')
     return
   }
   busy.value = true
@@ -68,7 +70,7 @@ async function submitCode(): Promise<void> {
     emit('close')
     reset()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '验证失败，请重试'
+    errorMsg.value = localizeError(err) || t('auth.verifyFail')
   } finally {
     busy.value = false
   }
@@ -89,17 +91,17 @@ async function submitCode(): Promise<void> {
               <AppIcon name="cloud" :size="19" />
             </span>
             <div class="min-w-0">
-              <h2 class="truncate text-base font-semibold text-ink">开启云端同步</h2>
-              <p class="mt-0.5 truncate text-[11px] text-ink-faint">已有任务会完整迁移，不会丢失</p>
+              <h2 class="truncate text-base font-semibold text-ink">{{ t('auth.title') }}</h2>
+              <p class="mt-0.5 truncate text-[11px] text-ink-faint">{{ t('auth.subtitle') }}</p>
             </div>
           </div>
-          <button class="icon-btn shrink-0" aria-label="关闭" @click="close">
+          <button class="icon-btn shrink-0" :aria-label="t('common.close')" @click="close">
             <AppIcon name="close" :size="18" />
           </button>
         </div>
 
         <template v-if="step === 'email'">
-          <label class="mb-2 block text-xs font-medium text-ink-soft" for="auth-email">邮箱地址</label>
+          <label class="mb-2 block text-xs font-medium text-ink-soft" for="auth-email">{{ t('auth.emailLabel') }}</label>
           <input
             id="auth-email"
             v-model="email"
@@ -115,12 +117,12 @@ async function submitCode(): Promise<void> {
             :disabled="busy"
             @click="submitEmail"
           >
-            {{ busy ? '发送中…' : '发送验证码' }}
+            {{ busy ? t('auth.sending') : t('auth.sendCode') }}
           </button>
         </template>
 
         <template v-else>
-          <p class="mb-3 text-xs text-ink-soft">验证码已发送至 <span class="font-medium text-ink">{{ email }}</span></p>
+          <p class="mb-3 text-xs text-ink-soft">{{ t('auth.codeSent') }} <span class="font-medium text-ink">{{ email }}</span></p>
           <input
             v-model="code"
             class="field text-center text-lg tracking-[0.4em]"
@@ -134,17 +136,17 @@ async function submitCode(): Promise<void> {
             @keydown.enter.prevent="submitCode"
           />
           <div v-if="devCode" class="mt-2 rounded-lg bg-butter-50 px-3 py-2 text-center text-xs text-ink-soft">
-            开发模式验证码：<span class="font-semibold text-ink">{{ devCode }}</span>
+            {{ t('auth.devCode') }}<span class="font-semibold text-ink">{{ devCode }}</span>
           </div>
           <button
             class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-mint-500 py-2.5 text-sm font-medium text-white transition hover:bg-mint-600 disabled:opacity-50"
             :disabled="busy || syncing"
             @click="submitCode"
           >
-            {{ syncing ? '正在迁移数据…' : busy ? '验证中…' : '登录并同步' }}
+            {{ syncing ? t('auth.migrating') : busy ? t('auth.verifying') : t('auth.signIn') }}
           </button>
           <button class="mt-3 w-full text-center text-xs text-ink-faint hover:text-ink-soft" @click="step = 'email'; errorMsg = ''">
-            返回修改邮箱
+            {{ t('auth.back') }}
           </button>
         </template>
 
@@ -152,7 +154,7 @@ async function submitCode(): Promise<void> {
           {{ errorMsg }}
         </p>
         <p class="mt-4 text-center text-[11px] leading-4 text-ink-faint">
-          无需密码。验证码仅用于验证邮箱，不会用于其他用途。
+          {{ t('auth.noPassword') }}
         </p>
       </div>
     </div>

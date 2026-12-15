@@ -38,11 +38,12 @@ export const categoryTheme: Record<
 
 export const categoryColors: CategoryColor[] = ['mint', 'peach', 'butter', 'lilac', 'sky']
 
-export const priorityTheme: Record<Priority, { label: string; dot: string; chip: string }> = {
-  none: { label: '无', dot: 'bg-transparent', chip: 'text-ink-faint' },
-  low: { label: '低', dot: 'bg-sky-500', chip: 'bg-sky-50 text-sky-600' },
-  medium: { label: '中', dot: 'bg-butter-500', chip: 'bg-butter-50 text-butter-600' },
-  high: { label: '高', dot: 'bg-peach-500', chip: 'bg-peach-50 text-peach-600' },
+/** 优先级外观；显示文案由 i18n 的 priorityLabel() 提供，避免此处残留中文 */
+export const priorityTheme: Record<Priority, { dot: string; chip: string }> = {
+  none: { dot: 'bg-transparent', chip: 'text-ink-faint' },
+  low: { dot: 'bg-sky-500', chip: 'bg-sky-50 text-sky-600' },
+  medium: { dot: 'bg-butter-500', chip: 'bg-butter-50 text-butter-600' },
+  high: { dot: 'bg-peach-500', chip: 'bg-peach-50 text-peach-600' },
 }
 
 export const priorityOrder: Record<Priority, number> = {

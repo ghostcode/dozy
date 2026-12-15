@@ -11,6 +11,7 @@ import RecoveryDialog from './components/RecoveryDialog.vue'
 import type { Todo, TodoInput } from './db/types'
 import { useCategories } from './composables/useCategories'
 import { useSettings } from './composables/useSettings'
+import { useI18n } from './composables/useI18n'
 import { useTodos } from './composables/useTodos'
 import { useAuth } from './composables/useAuth'
 import { useSync } from './composables/useSync'
@@ -21,6 +22,7 @@ import { categoryTheme, priorityOrder } from './utils/theme'
 const { todos, loading, init, refresh: refreshTodos, add: addTodo, update: updateTodo, remove: removeTodo, restore: restoreTodo } = useTodos()
 const { categories, refresh: refreshCategories, add: addCategory, remove: removeCategory } = useCategories()
 const { showCompleted, sortMode, load: loadSettings } = useSettings()
+const { t, locale } = useI18n()
 const { init: initAuth } = useAuth()
 const { syncNow } = useSync()
 
@@ -36,6 +38,13 @@ const recoveryDemo = ref(false)
 const categorySheetOpen = ref(false)
 const deleted = ref<{ id: string; title: string } | null>(null)
 let deleteTimer: number | undefined
+
+const mobileNav = [
+  { key: 'today', label: 'app.nav.today', icon: 'sun' },
+  { key: 'upcoming', label: 'app.nav.upcoming', icon: 'clock' },
+  { key: 'all', label: 'app.nav.all', icon: 'layers' },
+  { key: 'done', label: 'app.nav.done', icon: 'done' },
+] as const
 
 let stopAutoSync: (() => void) | undefined
 
@@ -92,19 +101,21 @@ function selectView(key: string): void {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const headerDate = computed(() => `${todayText(locale.value)} · ${greeting(locale.value)}`)
+
 const viewMeta = computed(() => {
   switch (view.value) {
     case 'today':
-      return { title: '今天', subtitle: '先做眼前这一件，其他的慢慢来。' }
+      return { title: t('view.today'), subtitle: t('view.sub.today') }
     case 'upcoming':
-      return { title: '即将到来', subtitle: '提前看一眼，心里就从容些。' }
+      return { title: t('view.upcoming'), subtitle: t('view.sub.upcoming') }
     case 'done':
-      return { title: '已完成', subtitle: '每一件划掉的小事，都值得被看见。' }
+      return { title: t('view.done'), subtitle: t('view.sub.done') }
     case 'all':
-      return { title: '全部任务', subtitle: '所有小事都在这里，不急不慌。' }
+      return { title: t('view.all'), subtitle: t('view.sub.all') }
     default: {
       const category = categories.value.find((item) => `cat:${item.id}` === view.value)
-      return { title: category?.name ?? '分类', subtitle: '专注在这一类事情上。' }
+      return { title: category?.name ?? t('view.category'), subtitle: t('view.sub.category') }
     }
   }
 })
@@ -230,7 +241,7 @@ async function submitCategory(): Promise<void> {
       <main class="min-w-0 flex-1 px-5 pb-32 pt-8 sm:px-9 lg:px-12 lg:pb-16 lg:pt-11">
         <header class="mb-7">
           <p class="text-xs font-medium tracking-wide text-ink-faint">
-            {{ todayText() }} · {{ greeting() }}
+            {{ headerDate }}
           </p>
           <div class="mt-1 flex items-end justify-between gap-4">
             <div>
@@ -240,10 +251,10 @@ async function submitCategory(): Promise<void> {
               <p class="mt-1.5 text-sm text-ink-faint">{{ viewMeta.subtitle }}</p>
             </div>
             <div class="flex items-center gap-0.5">
-              <button class="icon-btn lg:hidden" aria-label="分类" @click="categorySheetOpen = true">
+              <button class="icon-btn lg:hidden" :aria-label="t('app.aria.category')" @click="categorySheetOpen = true">
                 <AppIcon name="tag" :size="19" />
               </button>
-              <button class="icon-btn" aria-label="搜索" @click="searchOpen = !searchOpen">
+              <button class="icon-btn" :aria-label="t('app.aria.search')" @click="searchOpen = !searchOpen">
                 <AppIcon name="search" :size="19" />
               </button>
             </div>
@@ -254,7 +265,7 @@ async function submitCategory(): Promise<void> {
               v-model="query"
               class="field mt-4"
               type="search"
-              placeholder="搜索任务或备注…"
+              :placeholder="t('app.searchPlaceholder')"
               autofocus
             />
           </Transition>
@@ -272,14 +283,10 @@ async function submitCategory(): Promise<void> {
               <AppIcon name="sparkle" :size="26" />
             </div>
             <p class="mt-4 text-sm font-medium text-ink">
-              {{ query ? '没有找到匹配的任务' : '这里空空的，刚刚好' }}
+              {{ query ? t('app.empty.noMatch') : t('app.empty.blank') }}
             </p>
             <p class="mt-1.5 max-w-xs text-xs leading-5 text-ink-faint">
-              {{
-                query
-                  ? '换个关键词试试，或者清空搜索。'
-                  : '在上面的输入框里写下一件小事，让今天从这里开始。'
-              }}
+              {{ query ? t('app.empty.noMatchHint') : t('app.empty.blankHint') }}
             </p>
           </div>
 
@@ -301,7 +308,7 @@ async function submitCategory(): Promise<void> {
           <div v-if="completedTodos.length" class="mt-8">
             <div class="mb-2 flex items-center gap-3 px-3">
               <span class="shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
-                已完成 · {{ completedTodos.length }}
+                {{ t('app.completedSection', { n: completedTodos.length }) }}
               </span>
               <div class="h-px flex-1 bg-cream-200" />
             </div>
@@ -324,19 +331,14 @@ async function submitCategory(): Promise<void> {
 
     <nav class="fixed bottom-0 left-0 right-0 z-30 flex border-t border-cream-200 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <button
-        v-for="item in ([
-          { key: 'today', label: '今天', icon: 'sun' },
-          { key: 'upcoming', label: '即将', icon: 'clock' },
-          { key: 'all', label: '全部', icon: 'layers' },
-          { key: 'done', label: '完成', icon: 'done' },
-        ] as const)"
+        v-for="item in mobileNav"
         :key="item.key"
         class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition"
         :class="view === item.key ? 'text-mint-600' : 'text-ink-faint'"
         @click="selectView(item.key)"
       >
         <AppIcon :name="item.icon" :size="20" />
-        {{ item.label }}
+        {{ t(item.label) }}
       </button>
       <button
         class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition"
@@ -344,7 +346,7 @@ async function submitCategory(): Promise<void> {
         @click="settingsOpen = true"
       >
         <AppIcon name="settings" :size="20" />
-        设置
+        {{ t('app.nav.settings') }}
       </button>
     </nav>
 
@@ -356,8 +358,8 @@ async function submitCategory(): Promise<void> {
       >
         <div class="w-full rounded-t-3xl border-t border-cream-200 bg-cream-50 p-5 pb-8">
           <div class="mb-4 flex items-center justify-between">
-            <p class="text-sm font-semibold text-ink">按分类查看</p>
-            <button class="icon-btn" aria-label="关闭" @click="categorySheetOpen = false">
+            <p class="text-sm font-semibold text-ink">{{ t('app.byCategory') }}</p>
+            <button class="icon-btn" :aria-label="t('common.close')" @click="categorySheetOpen = false">
               <AppIcon name="close" :size="18" />
             </button>
           </div>
@@ -368,7 +370,7 @@ async function submitCategory(): Promise<void> {
               @click="selectView('all')"
             >
               <AppIcon name="layers" :size="17" class="text-ink-soft" />
-              全部任务
+              {{ t('app.allTasks') }}
             </button>
             <button
               v-for="category in categories"
@@ -380,14 +382,14 @@ async function submitCategory(): Promise<void> {
               <span class="h-2 w-2 rounded-full" :class="categoryTheme[category.color].dot" />
               {{ category.name }}
             </button>
-            <p v-if="!categories.length" class="px-3 py-2 text-xs text-ink-faint">还没有分类，在下面添加第一个吧。</p>
+            <p v-if="!categories.length" class="px-3 py-2 text-xs text-ink-faint">{{ t('app.noCategoriesSheet') }}</p>
           </div>
           <div class="mt-4 flex items-center gap-2 border-t border-cream-200 pt-4">
             <input
               v-model="newCategoryName"
               class="field flex-1 py-2 text-sm"
               maxlength="24"
-              placeholder="新分类名称"
+              :placeholder="t('app.newCategoryName')"
               @keydown.enter.prevent="submitCategory"
             />
             <button
@@ -395,7 +397,7 @@ async function submitCategory(): Promise<void> {
               :disabled="!newCategoryName.trim()"
               @click="submitCategory"
             >
-              添加
+              {{ t('app.add') }}
             </button>
           </div>
         </div>
@@ -407,8 +409,8 @@ async function submitCategory(): Promise<void> {
         v-if="deleted"
         class="fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap rounded-2xl bg-ink px-4 py-3 text-xs text-white shadow-lift lg:bottom-7"
       >
-        <span class="max-w-[180px] truncate">已删除「{{ deleted.title }}」</span>
-        <button class="font-semibold text-mint-300" @click="undoDelete">撤销</button>
+        <span class="max-w-[180px] truncate">{{ t('app.deleted', { title: deleted.title }) }}</span>
+        <button class="font-semibold text-mint-300" @click="undoDelete">{{ t('app.undo') }}</button>
       </div>
     </Transition>
 

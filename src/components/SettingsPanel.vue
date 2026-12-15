@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import type { CategoryColor } from '@/db/types'
 import { exportBackup, importBackup, clearAllData, type BackupData } from '@/db'
 import { saveBackupFile } from '@/utils/saveFile'
 import { useCategories } from '@/composables/useCategories'
-import { useSettings, IS_TAURI, type SortMode } from '@/composables/useSettings'
+import { useSettings, IS_TAURI } from '@/composables/useSettings'
+import { useI18n } from '@/composables/useI18n'
 import { useTodos } from '@/composables/useTodos'
 import { useAuth } from '@/composables/useAuth'
 import { useSync } from '@/composables/useSync'
@@ -23,7 +24,11 @@ const emit = defineEmits<{
 }>()
 
 const { categories, refresh: refreshCategories, update: updateCategory, remove: removeCategory } = useCategories()
-const { showCompleted, sortMode, alwaysOnTop, setShowCompleted, setSortMode, setAlwaysOnTop } = useSettings()
+const {
+  showCompleted, sortMode, alwaysOnTop, language,
+  setShowCompleted, setSortMode, setAlwaysOnTop, setLanguage,
+} = useSettings()
+const { t, locale, localizeError } = useI18n()
 const { refresh: refreshTodos } = useTodos()
 const { user, signOut } = useAuth()
 const { syncing, lastSyncedAt, migrated, conflicts, syncNow, reset: resetSync } = useSync()
@@ -32,18 +37,37 @@ const notice = ref('')
 const confirmingClear = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
+const sortOptions = [
+  { value: 'manual', label: 'settings.sort.manual' },
+  { value: 'due', label: 'settings.sort.due' },
+  { value: 'priority', label: 'settings.sort.priority' },
+] as const
+
+const languageOptions = [
+  { value: 'zh', label: '中文' },
+  { value: 'en', label: 'EN' },
+] as const
+
+const syncStatusText = computed(() => {
+  if (lastSyncedAt.value) {
+    const time = new Date(lastSyncedAt.value).toLocaleString(locale.value === 'zh' ? 'zh-CN' : 'en')
+    return t('settings.lastSync', { time })
+  }
+  return migrated.value ? t('settings.migrated') : t('settings.notSynced')
+})
+
 async function doSyncNow(): Promise<void> {
   try {
     const result = await syncNow()
     await Promise.all([refreshTodos(), refreshCategories()])
     if (conflicts.value.length) {
       emit('conflicts-found')
-      flash(`发现 ${conflicts.value.length} 处冲突，请选择要保留的版本`)
+      flash(t('settings.flash.conflicts', { n: conflicts.value.length }))
     } else {
-      flash(`同步完成：上传 ${result.pushed} 项，更新 ${result.pulled} 项`)
+      flash(t('settings.flash.synced', { pushed: result.pushed, pulled: result.pulled }))
     }
   } catch (err) {
-    flash(err instanceof Error ? err.message : '同步失败，请重试')
+    flash(localizeError(err) || t('settings.flash.syncFail'))
   }
 }
 
@@ -51,7 +75,7 @@ async function doSignOut(): Promise<void> {
   await signOut()
   await resetSync()
   await Promise.all([refreshTodos(), refreshCategories()])
-  flash('已退出登录，本地数据仍保留在此设备')
+  flash(t('settings.flash.signedOut'))
 }
 
 function flash(message: string): void {
@@ -75,9 +99,9 @@ async function exportData(): Promise<void> {
   const data = await exportBackup()
   const filename = `dozy-backup-${dateKey()}.json`
   const result = await saveBackupFile(filename, JSON.stringify(data, null, 2))
-  if (result.saved) flash(`备份已保存：${result.filename}`)
-  else if (result.cancelled) flash('已取消导出')
-  else flash(`导出失败：${result.error ?? '未知错误'}`)
+  if (result.saved) flash(t('settings.flash.saved', { filename: result.filename }))
+  else if (result.cancelled) flash(t('settings.flash.cancelled'))
+  else flash(t('settings.flash.exportFail', { error: result.error ?? t('settings.unknownError') }))
 }
 
 async function importData(event: Event): Promise<void> {
@@ -88,9 +112,9 @@ async function importData(event: Event): Promise<void> {
     const data = JSON.parse(await file.text()) as BackupData
     const result = await importBackup(data)
     await Promise.all([refreshTodos(), refreshCategories()])
-    flash(`已合并导入 ${result.todos} 条任务、${result.categories} 个分类`)
+    flash(t('settings.flash.imported', { todos: result.todos, categories: result.categories }))
   } catch (error) {
-    flash(error instanceof Error ? error.message : '导入失败')
+    flash(localizeError(error) || t('settings.flash.importFail'))
   }
   input.value = ''
 }
@@ -103,7 +127,7 @@ async function clearData(): Promise<void> {
   await clearAllData()
   await Promise.all([refreshTodos(), refreshCategories()])
   confirmingClear.value = false
-  flash('本地数据已清空')
+  flash(t('settings.flash.cleared'))
 }
 </script>
 
@@ -118,10 +142,10 @@ async function clearData(): Promise<void> {
         <!-- 固定头部：标题与关闭按钮不随内容滚动 -->
         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-cream-200/80 bg-cream-50 px-6 pb-4 pt-6">
           <div class="min-w-0">
-            <h2 class="text-lg font-semibold text-ink">设置与数据</h2>
-            <p class="mt-1 text-xs text-ink-faint">一切都可以慢慢来，数据由你掌控。</p>
+            <h2 class="text-lg font-semibold text-ink">{{ t('settings.title') }}</h2>
+            <p class="mt-1 text-xs text-ink-faint">{{ t('settings.subtitle') }}</p>
           </div>
-          <button class="icon-btn -mr-1.5" aria-label="关闭" @click="emit('close')">
+          <button class="icon-btn -mr-1.5" :aria-label="t('common.close')" @click="emit('close')">
             <AppIcon name="close" :size="18" />
           </button>
         </div>
@@ -134,10 +158,10 @@ async function clearData(): Promise<void> {
               <div class="flex items-start gap-3">
                 <AppIcon name="cloud" :size="18" class="mt-0.5 text-mint-600" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-sm font-medium text-ink">云端同步已开启</p>
+                  <p class="text-sm font-medium text-ink">{{ t('settings.cloudOn') }}</p>
                   <p class="mt-1 truncate text-xs text-ink-soft">{{ user.email }}</p>
                   <p class="mt-1 text-[11px] text-ink-faint">
-                    {{ lastSyncedAt ? `上次同步 ${new Date(lastSyncedAt).toLocaleString('zh-CN')}` : migrated ? '数据已迁移到云端' : '尚未同步' }} · 改动会自动同步
+                    {{ syncStatusText }} · {{ t('settings.autoSync') }}
                   </p>
                 </div>
               </div>
@@ -148,10 +172,10 @@ async function clearData(): Promise<void> {
                   @click="doSyncNow"
                 >
                   <AppIcon name="refresh" :size="15" />
-                  {{ syncing ? '同步中…' : '立即同步' }}
+                  {{ syncing ? t('settings.syncing') : t('settings.syncNow') }}
                 </button>
                 <button class="soft-btn justify-center border border-cream-200 bg-white/70" @click="doSignOut">
-                  退出登录
+                  {{ t('settings.signOut') }}
                 </button>
               </div>
               <button
@@ -159,16 +183,16 @@ async function clearData(): Promise<void> {
                 @click="emit('open-recovery')"
               >
                 <AppIcon name="download" :size="13" />
-                从云端恢复数据
+                {{ t('settings.restore') }}
               </button>
             </template>
             <template v-else>
               <div class="flex items-start gap-3">
                 <AppIcon name="cloud" :size="18" class="mt-0.5 text-mint-600" />
                 <div>
-                  <p class="text-sm font-medium text-ink">游客模式</p>
+                  <p class="text-sm font-medium text-ink">{{ t('settings.guestMode') }}</p>
                   <p class="mt-1 text-xs leading-5 text-ink-soft">
-                    数据保存在此设备。开启云端同步后，现有任务会完整迁移，并可在多设备间同步。
+                    {{ t('settings.guestDesc') }}
                   </p>
                 </div>
               </div>
@@ -177,29 +201,47 @@ async function clearData(): Promise<void> {
                 @click="emit('open-auth')"
               >
                 <AppIcon name="cloud" :size="16" />
-                开启云端同步
+                {{ t('settings.enableCloud') }}
               </button>
             </template>
             <div class="mt-3 flex items-center justify-center gap-3 text-[11px] text-ink-faint">
               <button class="flex items-center gap-1.5 transition hover:text-lilac-600" @click="emit('preview-conflicts')">
                 <AppIcon name="layers" :size="13" />
-                冲突处理样式
+                {{ t('settings.conflictDemo') }}
               </button>
               <span class="text-cream-300">·</span>
               <button class="flex items-center gap-1.5 transition hover:text-sky-600" @click="emit('preview-recovery')">
                 <AppIcon name="download" :size="13" />
-                数据恢复样式
+                {{ t('settings.recoveryDemo') }}
               </button>
             </div>
           </section>
 
           <section class="mb-6">
-            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">偏好</h3>
+            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">{{ t('settings.preferences') }}</h3>
             <div class="space-y-2 rounded-2xl border border-cream-200 bg-white/70 p-3">
               <div class="flex items-center justify-between gap-3 px-1 py-1.5">
                 <div>
-                  <p class="text-sm text-ink">显示已完成任务</p>
-                  <p class="text-xs text-ink-faint">关闭后只在「已完成」视图中显示</p>
+                  <p class="text-sm text-ink">{{ t('settings.language') }}</p>
+                  <p class="text-xs text-ink-faint">{{ t('settings.languageHint') }}</p>
+                </div>
+                <div class="flex shrink-0 gap-1 rounded-xl bg-cream-100 p-1">
+                  <button
+                    v-for="option in languageOptions"
+                    :key="option.value"
+                    class="rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
+                    :class="language === option.value ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'"
+                    :aria-pressed="language === option.value"
+                    @click="setLanguage(option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-3 border-t border-cream-200 px-1 pt-3">
+                <div>
+                  <p class="text-sm text-ink">{{ t('settings.showCompleted') }}</p>
+                  <p class="text-xs text-ink-faint">{{ t('settings.showCompletedHint') }}</p>
                 </div>
                 <button
                   class="relative h-6 w-11 shrink-0 rounded-full transition-colors"
@@ -216,8 +258,8 @@ async function clearData(): Promise<void> {
               </div>
               <div v-if="IS_TAURI" class="flex items-center justify-between gap-3 border-t border-cream-200 px-1 pt-3">
                 <div>
-                  <p class="text-sm text-ink">窗口置顶</p>
-                  <p class="text-xs text-ink-faint">开启后窗口始终浮在其他窗口之上</p>
+                  <p class="text-sm text-ink">{{ t('settings.alwaysOnTop') }}</p>
+                  <p class="text-xs text-ink-faint">{{ t('settings.alwaysOnTopHint') }}</p>
                 </div>
                 <button
                   class="relative h-6 w-11 shrink-0 rounded-full transition-colors"
@@ -233,16 +275,16 @@ async function clearData(): Promise<void> {
                 </button>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 border-t border-cream-200 px-1 pt-3">
-                <p class="text-sm text-ink">排序方式</p>
+                <p class="text-sm text-ink">{{ t('settings.sortMode') }}</p>
                 <div class="flex gap-1 rounded-xl bg-cream-100 p-1">
                   <button
-                    v-for="option in ([['manual', '手动'], ['due', '截止'], ['priority', '优先']] as const)"
-                    :key="option[0]"
+                    v-for="option in sortOptions"
+                    :key="option.value"
                     class="rounded-lg px-2.5 py-1.5 text-xs font-medium transition"
-                    :class="sortMode === option[0] ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'"
-                    @click="setSortMode(option[0] as SortMode)"
+                    :class="sortMode === option.value ? 'bg-white text-ink shadow-sm' : 'text-ink-soft'"
+                    @click="setSortMode(option.value)"
                   >
-                    {{ option[1] }}
+                    {{ t(option.label) }}
                   </button>
                 </div>
               </div>
@@ -250,7 +292,7 @@ async function clearData(): Promise<void> {
           </section>
 
           <section class="mb-6">
-            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">分类</h3>
+            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">{{ t('settings.categories') }}</h3>
             <div class="space-y-2">
               <div
                 v-for="category in categories"
@@ -260,7 +302,7 @@ async function clearData(): Promise<void> {
                 <button
                   class="h-3 w-3 shrink-0 rounded-full transition-transform hover:scale-125"
                   :class="categoryTheme[category.color].dot"
-                  :aria-label="`切换 ${category.name} 的颜色`"
+                  :aria-label="t('settings.changeColor', { name: category.name })"
                   @click="updateCategory(category.id, { color: nextColor(category.color) })"
                 />
                 <input
@@ -270,36 +312,36 @@ async function clearData(): Promise<void> {
                   @blur="renameCategory(category.id, $event)"
                   @keydown.enter="($event.target as HTMLInputElement).blur()"
                 />
-                <button class="icon-btn h-7 w-7 hover:bg-peach-50 hover:text-peach-600" aria-label="删除分类" @click="removeCategory(category.id)">
+                <button class="icon-btn h-7 w-7 hover:bg-peach-50 hover:text-peach-600" :aria-label="t('common.deleteCategory')" @click="removeCategory(category.id)">
                   <AppIcon name="trash" :size="15" />
                 </button>
               </div>
-              <p v-if="!categories.length" class="px-1 text-xs text-ink-faint">还没有分类，可在左侧栏添加。</p>
+              <p v-if="!categories.length" class="px-1 text-xs text-ink-faint">{{ t('settings.noCategories') }}</p>
             </div>
           </section>
 
           <section>
-            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">数据</h3>
+            <h3 class="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint">{{ t('settings.data') }}</h3>
             <div class="grid grid-cols-2 gap-2">
               <button class="soft-btn justify-center border border-cream-200 bg-white/70" @click="exportData">
                 <AppIcon name="download" :size="16" />
-                导出备份
+                {{ t('settings.export') }}
               </button>
               <button class="soft-btn justify-center border border-cream-200 bg-white/70" @click="fileInput?.click()">
                 <AppIcon name="upload" :size="16" />
-                导入备份
+                {{ t('settings.import') }}
               </button>
               <input ref="fileInput" type="file" accept="application/json,.json" class="hidden" @change="importData" />
             </div>
             <p class="mt-2.5 px-1 text-xs leading-5 text-ink-faint">
-              导入按任务 UUID 合并，不会覆盖更新的本地任务。建议定期导出，清理本地数据前务必备份。
+              {{ t('settings.importHint') }}
             </p>
             <button
               class="mt-3 text-xs transition"
               :class="confirmingClear ? 'font-medium text-peach-600' : 'text-ink-faint hover:text-peach-600'"
               @click="clearData"
             >
-              {{ confirmingClear ? '再点一次确认清空全部本地数据' : '清空全部本地数据' }}
+              {{ confirmingClear ? t('settings.clearConfirm') : t('settings.clearAll') }}
             </button>
           </section>
 
