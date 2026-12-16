@@ -6,7 +6,8 @@
  *   1. 收集自上次发布以来的改动（已提交 + 工作区），按规则自动判定 semver 级别
  *   2. 同步版本号到 package.json / package-lock.json / tauri.conf.json / Cargo.toml
  *   3. 重新构建 Tauri NSIS 安装包
- *   4. 输出到 landing/downloads/dozy-setup.exe（宣传页固定下载名）
+ *   4. 输出到 landing/downloads/Dozy_<version>_x64-setup.exe（带版本号），清理旧包，
+ *      并把 landing/index.html 的下载链接同步指向该最新版
  *   5. 写 .release-state.json 记录本次发布的基准，供下次判定改动
  *
  * --dry-run 只输出判定结果，不改版本、不构建。
@@ -19,6 +20,7 @@ import {
   copyFileSync,
   readdirSync,
   statSync,
+  unlinkSync,
 } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -26,8 +28,10 @@ import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const STATE_FILE = path.join(ROOT, '.release-state.json')
-const OUTPUT = path.join(ROOT, 'landing', 'downloads', 'dozy-setup.exe')
+const DOWNLOAD_DIR = path.join(ROOT, 'landing', 'downloads')
+const LANDING_HTML = path.join(ROOT, 'landing', 'index.html')
 const NSIS_DIR = path.join(ROOT, 'src-tauri', 'target', 'release', 'bundle', 'nsis')
+const downloadName = (version) => `Dozy_${version}_x64-setup.exe`
 const DRY_RUN = process.argv.includes('--dry-run')
 const RANK = { patch: 1, minor: 2, major: 3 }
 const FORCE_BUMP = process.argv.find((a) => a.startsWith('--bump='))?.slice(7)
@@ -43,7 +47,7 @@ const VERSION_FILES = new Set([
 /** 脚本自身状态与临时快照：永远不算功能改动 */
 const IGNORE_FILES = new Set(['.release-state.json', 'dozy-added.yaml'])
 const isBuildArtifact = (f) =>
-  /^Dozy_.*_x64-setup\.exe$/.test(f) || f === 'landing/downloads/dozy-setup.exe'
+  /^Dozy_.*_x64-setup\.exe$/.test(f) || /^landing\/downloads\/.*\.exe$/.test(f)
 /**
  * 发布工具链自身：改发布脚本不构成产品功能改动。
  * 且脚本内含 `BREAKING CHANGE|DROP TABLE|...` 等判定关键词，若计入 diff 会自指误判 major。
@@ -100,14 +104,28 @@ function collectChanges() {
   const fileDiff = (f) =>
     git(['diff', '--', f]) + git(['diff', '--cached', '--', f]) + (base ? git(['diff', `${base}..HEAD`, '--', f]) : '')
 
-  // 版本/构建配置文件一律不计入功能改动：它们的改动由发布流程自己产生，
-  // 不能反过来触发下一次 bump（self-trigger）。真改了其中的配置时用 --bump= 强制指定。
+  // 发布流程自身产物一律不计入功能改动，否则会反过来触发下一次 bump（self-trigger）。
+  // 真改了其中的配置时用 --bump= 强制指定。
+  const isDownloadLinkLine = (l) => /\/downloads\/[^"'\s)]+\.exe/.test(l)
   const versionOnly = []
   const functional = []
   for (const f of files) {
     if (isBuildArtifact(f) || isTooling(f)) continue
-    if (VERSION_FILES.has(f)) versionOnly.push(f)
-    else functional.push(f)
+    if (VERSION_FILES.has(f)) {
+      versionOnly.push(f)
+      continue
+    }
+    // 宣传页由脚本自动维护的下载链接行：只有这类变化时不算功能改动
+    if (f === 'landing/index.html') {
+      const changed = fileDiff(f)
+        .split('\n')
+        .filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l))
+      if (changed.length && changed.every(isDownloadLinkLine)) {
+        versionOnly.push(f)
+        continue
+      }
+    }
+    functional.push(f)
   }
 
   // diff 与指纹都只取功能文件：版本号文件、发布工具链（含判定关键词）不参与 semver 判定
@@ -209,15 +227,32 @@ function buildAndCopy(version) {
   const env = { ...process.env, NSIS_PATH: findNSIS() }
   run('npm', ['run', 'tauri:build'], env)
 
-  const expected = path.join(NSIS_DIR, `Dozy_${version}_x64-setup.exe`)
+  const name = downloadName(version)
+  const out = path.join(DOWNLOAD_DIR, name)
+  const expected = path.join(NSIS_DIR, name)
   let exe = expected
   if (!existsSync(exe)) {
     const all = readdirSync(NSIS_DIR).filter((f) => f.endsWith('.exe'))
     if (all.length !== 1) throw new Error(`未找到唯一构建产物：${all.join(', ') || '无'}`)
     exe = path.join(NSIS_DIR, all[0])
   }
-  copyFileSync(exe, OUTPUT)
-  return { exe, size: statSync(OUTPUT).size }
+  copyFileSync(exe, out)
+
+  // 只保留当前版本的安装包，避免 landing/downloads 堆积二进制（也避免 CDN 缓存旧包被误下载）
+  const removed = []
+  for (const f of readdirSync(DOWNLOAD_DIR)) {
+    if (!f.endsWith('.exe') || f === name) continue
+    unlinkSync(path.join(DOWNLOAD_DIR, f))
+    removed.push(f)
+  }
+
+  // 宣传页两处下载链接自动指向最新版本；版本化文件名顺带绕开 CDN 缓存旧包
+  const html = readFileSync(LANDING_HTML, 'utf8')
+  const next = html.replace(/(\/downloads\/)[^"'\s)]+\.exe/g, `$1${name}`)
+  const linkUpdated = next !== html
+  if (linkUpdated) writeFileSync(LANDING_HTML, next)
+
+  return { exe, out, name, size: statSync(out).size, removed, linkUpdated }
 }
 
 // ---------- main ----------
@@ -261,9 +296,11 @@ function main() {
 
   const { before, after } = bumpVersion(level)
   console.log(`\n版本号已同步：${before} → ${after}`)
-  const { exe, size } = buildAndCopy(after)
+  const { exe, out, name, size, removed, linkUpdated } = buildAndCopy(after)
   console.log(`构建产物：${path.relative(ROOT, exe)}`)
-  console.log(`已输出到：${path.relative(ROOT, OUTPUT)} (${(size / 1024 / 1024).toFixed(2)} MiB)`)
+  console.log(`已输出到：${path.relative(ROOT, out)} (${(size / 1024 / 1024).toFixed(2)} MiB)`)
+  console.log(`宣传页下载链接：${name}${linkUpdated ? '（已同步更新）' : '（本就一致）'}`)
+  if (removed.length) console.log(`清理旧包：${removed.join(', ')}`)
 
   writeFileSync(
     STATE_FILE,
@@ -273,6 +310,7 @@ function main() {
         commit: git(['rev-parse', 'HEAD']).trim(),
         releasedAt: new Date().toISOString(),
         bump: level,
+        download: downloadName(after),
         reasons,
         files: changes.functional,
         diffHash: changes.diffHash,

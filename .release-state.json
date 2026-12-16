@@ -3,6 +3,7 @@
   "commit": "a24f93a8d2d6aa0c9079d40fd7bf5dac0f4a0ed7",
   "releasedAt": "2026-12-16T02:32:33.958Z",
   "bump": "patch",
+  "download": "Dozy_0.2.1_x64-setup.exe",
   "reasons": [
     "PATCH 默认：bug 修复 / 样式 / 文案微调 / 构建配置"
   ],
