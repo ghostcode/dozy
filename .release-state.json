@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "commit": "04f12c74b872045d33dddee1838b745d30b9ff3f",
+  "releasedAt": "2026-12-16T00:35:19.207Z",
+  "bump": "minor",
+  "reasons": [
+    "MINOR 新增文件 1 个：scripts/release.mjs",
+    "MINOR i18n 字典新增 key（新功能/新文案）"
+  ],
+  "files": [
+    "src/App.vue",
+    "src/components/TodoComposer.vue",
+    "src/components/TodoRow.vue",
+    "src/i18n/messages.ts",
+    "package.json",
+    "scripts/release.mjs"
+  ],
+  "diffHash": "79d752514bfd1cbd"
+}

@@ -1,6 +1,6 @@
 [package]
 name = "dozy"
-version = "0.1.0"
+version = "0.2.0"
 description = "Dozy - Do less. Do easy."
 authors = ["Dozy"]
 edition = "2021"

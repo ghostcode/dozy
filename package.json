@@ -1,7 +1,7 @@
 {
   "name": "dozy",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,8 @@
     "worker:secret": "wrangler secret put JWT_SECRET --config worker/wrangler.toml",
     "worker:secret:mail": "wrangler secret put RESEND_API_KEY --config worker/wrangler.toml",
     "worker:secret:from": "wrangler secret put MAIL_FROM --config worker/wrangler.toml",
-    "worker:deploy": "npm run build && wrangler deploy --config worker/wrangler.toml"
+    "worker:deploy": "npm run build && wrangler deploy --config worker/wrangler.toml",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
