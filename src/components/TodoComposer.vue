@@ -137,7 +137,18 @@ function onFocusOut(event: FocusEvent): void {
               {{ t(option.label) }}
             </option>
           </select>
-          <input v-model="dueDate" type="date" class="field w-auto py-2" :aria-label="t('common.dueDate')" />
+          <div class="flex items-center gap-1.5">
+            <input v-model="dueDate" type="date" class="field w-auto py-2" :aria-label="t('common.dueDate')" />
+            <!-- 移动端 WebView 的原生日期控件没有清除入口，选中后给一个显式按钮 -->
+            <button
+              v-if="dueDate"
+              class="soft-btn shrink-0 px-2.5 py-2 text-xs"
+              :aria-label="t('common.clearDueDate')"
+              @click="dueDate = ''"
+            >
+              {{ t('common.clear') }}
+            </button>
+          </div>
           <button class="soft-btn ml-auto text-xs" @click="cancel">{{ t('composer.collapse') }}</button>
         </div>
       </div>

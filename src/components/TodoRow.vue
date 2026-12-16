@@ -140,7 +140,17 @@ function cancelEdit(): void {
             {{ t(option.label) }}
           </option>
         </select>
-        <input v-model="editDue" type="date" class="field w-auto py-2" :aria-label="t('common.dueDate')" />
+        <div class="flex items-center gap-1.5">
+          <input v-model="editDue" type="date" class="field w-auto py-2" :aria-label="t('common.dueDate')" />
+          <button
+            v-if="editDue"
+            class="soft-btn shrink-0 px-2.5 py-2 text-xs"
+            :aria-label="t('common.clearDueDate')"
+            @click="editDue = ''"
+          >
+            {{ t('common.clear') }}
+          </button>
+        </div>
         <div class="ml-auto flex items-center gap-1">
           <button class="soft-btn text-xs" @click="cancelEdit">{{ t('row.cancel') }}</button>
           <button

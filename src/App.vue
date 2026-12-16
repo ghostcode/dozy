@@ -135,6 +135,9 @@ const counts = computed<Record<string, number>>(() => {
   return result
 })
 
+// order 由 createTodo 递增分配（越大越新）；同组内按新增时间倒序，最新添加的排最前
+const byNewest = (a: Todo, b: Todo): number => b.order - a.order
+
 function sortList(list: Todo[]): Todo[] {
   const mode = sortMode.value
   return list.slice().sort((a, b) => {
@@ -142,15 +145,15 @@ function sortList(list: Todo[]): Todo[] {
       if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate)
       if (a.dueDate) return -1
       if (b.dueDate) return 1
-      return a.order - b.order
+      return byNewest(a, b)
     }
     if (mode === 'priority') {
       const diff = priorityOrder[a.priority] - priorityOrder[b.priority]
       if (diff) return diff
       if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate)
-      return a.order - b.order
+      return byNewest(a, b)
     }
-    return a.order - b.order
+    return byNewest(a, b)
   })
 }
 
