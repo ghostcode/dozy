@@ -10,6 +10,7 @@
  *   5. 写 .release-state.json 记录本次发布的基准，供下次判定改动
  *
  * --dry-run 只输出判定结果，不改版本、不构建。
+ * --bump=patch|minor|major 强制指定级别（用于只改了配置/构建文件、自动判定认为无需发布的场景）。
  */
 import {
   readFileSync,
@@ -29,6 +30,7 @@ const OUTPUT = path.join(ROOT, 'landing', 'downloads', 'dozy-setup.exe')
 const NSIS_DIR = path.join(ROOT, 'src-tauri', 'target', 'release', 'bundle', 'nsis')
 const DRY_RUN = process.argv.includes('--dry-run')
 const RANK = { patch: 1, minor: 2, major: 3 }
+const FORCE_BUMP = process.argv.find((a) => a.startsWith('--bump='))?.slice(7)
 
 /** 仅版本号变化的文件：这些改动不构成「功能改动」，避免重复 bump */
 const VERSION_FILES = new Set([
@@ -42,6 +44,11 @@ const VERSION_FILES = new Set([
 const IGNORE_FILES = new Set(['.release-state.json', 'dozy-added.yaml'])
 const isBuildArtifact = (f) =>
   /^Dozy_.*_x64-setup\.exe$/.test(f) || f === 'landing/downloads/dozy-setup.exe'
+/**
+ * 发布工具链自身：改发布脚本不构成产品功能改动。
+ * 且脚本内含 `BREAKING CHANGE|DROP TABLE|...` 等判定关键词，若计入 diff 会自指误判 major。
+ */
+const isTooling = (f) => /^scripts\//.test(f) || IGNORE_FILES.has(f)
 
 function git(args) {
   try {
@@ -90,33 +97,22 @@ function collectChanges() {
     : []
   const files = [...new Set([...committed, ...workFiles])].filter(Boolean)
 
-  let diff = git(['diff']) + git(['diff', '--cached'])
-  if (base) diff += git(['diff', `${base}..HEAD`])
-  diff = diff.slice(0, 600_000)
-
   const fileDiff = (f) =>
     git(['diff', '--', f]) + git(['diff', '--cached', '--', f]) + (base ? git(['diff', `${base}..HEAD`, '--', f]) : '')
 
-  // 逐个判断「仅版本号变化」的文件，从功能改动里剔除
+  // 版本/构建配置文件一律不计入功能改动：它们的改动由发布流程自己产生，
+  // 不能反过来触发下一次 bump（self-trigger）。真改了其中的配置时用 --bump= 强制指定。
   const versionOnly = []
   const functional = []
   for (const f of files) {
-    if (isBuildArtifact(f) || IGNORE_FILES.has(f)) continue
-    if (!VERSION_FILES.has(f)) {
-      functional.push(f)
-      continue
-    }
-    const changed = fileDiff(f)
-      .split('\n')
-      .filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l))
-    const onlyVersion = changed.length > 0 && changed.every((l) => /^[+-]\s*("version"\s*:|version\s*=)/.test(l))
-    if (onlyVersion) versionOnly.push(f)
+    if (isBuildArtifact(f) || isTooling(f)) continue
+    if (VERSION_FILES.has(f)) versionOnly.push(f)
     else functional.push(f)
   }
 
-  // 只对功能文件算 diff 指纹：同文件再次修改也能识别，版本号变化不干扰
-  const functionalDiff = functional.map(fileDiff).join('\n')
-  const diffHash = createHash('sha256').update(functionalDiff).digest('hex').slice(0, 16)
+  // diff 与指纹都只取功能文件：版本号文件、发布工具链（含判定关键词）不参与 semver 判定
+  const diff = functional.map(fileDiff).join('\n').slice(0, 600_000)
+  const diffHash = createHash('sha256').update(diff).digest('hex').slice(0, 16)
   const newFiles = state?.files ? functional.filter((f) => !state.files.includes(f)) : functional
   const unchanged = Boolean(state?.diffHash)
     ? newFiles.length === 0 && state.diffHash === diffHash
@@ -157,7 +153,7 @@ function classify({ functional, lines, diff }) {
     .filter((l) => /^(\?\?|A\s)/.test(l))
     .map((l) => l.slice(3).trim().split(' -> ').pop())
     .filter(
-      (f) => !isBuildArtifact(f) && !VERSION_FILES.has(f) && !IGNORE_FILES.has(f) && !/\.(log|png|bak|yml|yaml)$/.test(f),
+      (f) => !isBuildArtifact(f) && !VERSION_FILES.has(f) && !isTooling(f) && !/\.(log|png|bak|yml|yaml)$/.test(f),
     )
   if (added.length) hit('minor', `新增文件 ${added.length} 个：${added.slice(0, 5).join(', ')}`)
   if (functional.includes('src/i18n/messages.ts') && /^\+\s*'[a-zA-Z0-9._-]+'\s*:/m.test(diff)) {
@@ -228,7 +224,10 @@ function buildAndCopy(version) {
 
 function main() {
   const changes = collectChanges()
-  const { level, reasons } = classify(changes)
+  const judged = classify(changes)
+  const forced = Boolean(FORCE_BUMP && RANK[FORCE_BUMP])
+  const level = forced ? FORCE_BUMP : judged.level
+  const reasons = forced ? [`FORCE 强制指定 ${FORCE_BUMP.toUpperCase()}`] : judged.reasons
   const oldVersion = readJson(path.join(ROOT, 'package.json')).version
   const [maj, min, pat] = oldVersion.split('.').map(Number)
   const nextVersion =
@@ -242,16 +241,16 @@ function main() {
   console.log(`功能改动    ${changes.functional.length} 个文件`)
   changes.functional.slice(0, 30).forEach((f) => console.log(`  - ${f}`))
   if (changes.functional.length > 30) console.log(`  ... 另 ${changes.functional.length - 30} 个`)
-  console.log(`仅版本变化  ${changes.versionOnly.join(', ') || '无'}`)
+  console.log(`配置/版本文件（不计功能改动）  ${changes.versionOnly.join(', ') || '无'}${forced ? '  [强制 bump]' : ''}`)
   console.log(`改动指纹    ${changes.diffHash}${changes.state?.diffHash ? `（上次 ${changes.state.diffHash}）` : ''}`)
   console.log('判定依据')
   reasons.forEach((r) => console.log(`  ${r}`))
 
-  if (changes.unchanged) {
+  if (!forced && changes.unchanged) {
     console.log('\n与上次发布相比没有新改动，无需发布。')
     return
   }
-  if (!changes.functional.length) {
+  if (!forced && !changes.functional.length) {
     console.log('\n只有版本号/构建产物变化，没有功能改动，无需发布。')
     return
   }

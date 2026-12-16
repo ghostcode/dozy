@@ -94,17 +94,6 @@ function cancelEdit(): void {
         <p v-if="props.todo.notes && !props.todo.completed" class="mt-0.5 line-clamp-2 text-xs leading-5 text-ink-faint">
           {{ props.todo.notes }}
         </p>
-
-        <div v-if="!props.todo.completed" class="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span v-if="props.category" class="chip" :class="categoryTheme[props.category.color].chip">
-            <span class="h-1.5 w-1.5 rounded-full" :class="categoryTheme[props.category.color].dot" />
-            {{ props.category.name }}
-          </span>
-          <span v-if="due" class="chip" :class="dueClass">
-            <AppIcon name="calendar" :size="12" />
-            {{ due.text }}
-          </span>
-        </div>
       </div>
 
       <div class="flex shrink-0 items-center gap-1.5">
@@ -125,6 +114,20 @@ function cancelEdit(): void {
           </button>
         </div>
       </div>
+    </div>
+
+    <div
+      v-if="!props.todo.completed && !editing && (props.category || due)"
+      class="mt-1.5 flex flex-wrap items-center justify-end gap-1.5"
+    >
+      <span v-if="props.category" class="chip" :class="categoryTheme[props.category.color].chip">
+        <span class="h-1.5 w-1.5 rounded-full" :class="categoryTheme[props.category.color].dot" />
+        {{ props.category.name }}
+      </span>
+      <span v-if="due" class="chip" :class="dueClass">
+        <AppIcon name="calendar" :size="12" />
+        {{ due.text }}
+      </span>
     </div>
 
     <div v-if="editing" class="mt-3 border-t border-cream-200 pt-3">
